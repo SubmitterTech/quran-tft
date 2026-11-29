@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
 import Cover from '../components/Cover';
 import Book from '../components/Book';
-import { colorThemes } from '../utils/Theme';
-import { setStatusBarStyle, applyConditionalOrientationLock } from '../utils/Device';
+import { colorThemes, READING_SIZE_STORAGE_KEY, SYSTEM_TEXT_SCALE_STORAGE_KEY, getReadingGrowth, getReadingScale, startingReadingOffset } from '../utils/Theme';
+import { setStatusBarStyle, applyConditionalOrientationLock, isLargeScreen } from '../utils/Device';
 import { init as initBookmarks } from '../utils/Bookmarks';
 import { ensureRuntimeCachesReady, getDidYouMeanBuildProgress } from '../utils/Generator';
 import { isTamil } from '../utils/Tamil';
@@ -82,6 +82,13 @@ function Root({ bootData = null }) {
     const [contentRevisionTick, setContentRevisionTick] = useState(0);
     const [theme, setTheme] = useState(() => resolveThemeName(localStorage.getItem("theme")));
     const [font, setFont] = useState(localStorage.getItem("qurantft-font") ? localStorage.getItem("qurantft-font") : "font-normal");
+    // The reader's own choice of reading size, as a distance from the normal step. Nothing until
+    // they make one; until then the size the system had on Android decides (utils/Theme).
+    const [readingSizeChoice, setReadingSizeChoice] = useState(() => {
+        const saved = localStorage.getItem(READING_SIZE_STORAGE_KEY);
+        return saved === null ? null : (parseInt(saved, 10) || 0);
+    });
+    const [systemTextScale] = useState(() => parseFloat(localStorage.getItem(SYSTEM_TEXT_SCALE_STORAGE_KEY)));
     const activeLangRef = useRef(normalizedInitialLang);
     const mapLoadPromiseRef = useRef(null);
     const introLoadPromiseRef = useRef(null);
@@ -291,6 +298,11 @@ function Root({ bootData = null }) {
     const onChangeFont = useCallback((f) => {
         setFont(f);
         persistSet("qurantft-font", f);
+    }, []);
+
+    const onChangeReadingSize = useCallback((offset) => {
+        setReadingSizeChoice(offset);
+        persistSet(READING_SIZE_STORAGE_KEY, String(offset));
     }, []);
 
     useEffect(() => {
@@ -1084,9 +1096,34 @@ function Root({ bootData = null }) {
     const tamilFontClassName = isTamil(normalizedLangForFont)
         ? (font === 'font-serif' ? 'font-tamil-serif' : 'font-tamil')
         : '';
+    // A screen that is not a phone lets the reading text take its larger steps. Folding a device
+    // open or shut changes the answer, and that arrives as a resize.
+    const [largeScreen, setLargeScreen] = useState(isLargeScreen);
+    useEffect(() => {
+        const update = () => setLargeScreen(isLargeScreen());
+        update();
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, []);
+
+    // Read by the reading text (index.css); nothing else looks at them, except the search screen,
+    // which takes the growth: the same choice, but never under 1, since its texts are small as
+    // they are. The other ones are the same choice in the steps of the scripts that are not the
+    // reader's own, for text shown in them.
+    const readingSizeOffset = readingSizeChoice ?? startingReadingOffset(lang, systemTextScale);
+    const readingScale = getReadingScale(lang, readingSizeOffset);
+    const readingSizeStyle = {
+        '--reading-scale': readingScale,
+        '--reading-growth': getReadingGrowth(lang, readingSizeOffset),
+        '--reading-scale-latin': getReadingScale('en', readingSizeOffset),
+        '--reading-scale-fa': getReadingScale('fa', readingSizeOffset),
+        '--reading-scale-ta': getReadingScale('ta', readingSizeOffset),
+    };
 
     return (
-        <div className={`Root select-none flex flex-col h-screen ${font} ${shouldUsePersianSans ? 'font-vazirmatn' : ''} ${tamilFontClassName}`}>
+        <div
+            className={`Root select-none flex flex-col h-screen ${font} ${shouldUsePersianSans ? 'font-vazirmatn' : ''} ${tamilFontClassName} ${largeScreen ? 'large-screen' : ''} ${readingScale > 1 ? 'reading-enlarged' : ''}`}
+            style={readingSizeStyle}>
             {showCover && <Cover onCoverSeen={hideCover} coverData={coverData} lang={lang} onChangeLanguage={onChangeLanguage} />}
             {!showCover && <Book
                 incomingSearch={isSearch ? isSearch : false}
@@ -1094,6 +1131,8 @@ function Root({ bootData = null }) {
                 incomingAppendixNumber={id ? (id > 0 && id < 39) ? id : 1 : 1}
                 onChangeFont={onChangeFont}
                 font={font}
+                onChangeReadingSize={onChangeReadingSize}
+                readingSizeOffset={readingSizeOffset}
                 onChangeColor={onChangeColor}
                 colors={colors} theme={theme}
                 translationApplication={translationApplication}

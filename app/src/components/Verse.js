@@ -7,6 +7,7 @@ import { getSpecializedGodWordMatches } from '../utils/GodWords';
 import { useHoverIntent } from '../hooks/HoverIntent';
 import { LanguageRing, readRingVerse } from '../hooks/LanguageRing';
 import languages from '../utils/LanguageCatalog';
+import { readingScript } from '../utils/Theme';
 
 const SWIPE_LOCK_THRESHOLD_PX = 19;
 // The ring's arrows take the colour of the encrypted text's panel, lifted away from the verse's own
@@ -734,9 +735,10 @@ const Verse = ({ besmele,
         }
         const shownAs = loaded.untranslated ? 'en' : code;
         const codeDirection = languages[shownAs]?.dir || 'ltr';
-        const size = (shownAs === 'fa') === (lang === 'fa')
+        const script = readingScript(shownAs);
+        const size = script === readingScript(lang)
             ? ''
-            : (shownAs === 'fa' ? 'text-3xl md:text-4xl lg:text-5xl' : 'text-lg md:text-xl lg:text-2xl');
+            : { fa: 'rl rl-fa-main rl-as-fa', ta: 'rl rl-main rl-as-ta', latin: 'rl rl-main rl-as-latin' }[script];
         return (
             <div lang={shownAs} dir={codeDirection} className={size}>
                 {renderVerseBody(lightGODwords(loaded.text, true, { gw: loaded.gw, lang: shownAs, direction: codeDirection }), codeDirection)}

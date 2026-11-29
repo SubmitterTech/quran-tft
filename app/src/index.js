@@ -12,6 +12,7 @@ import { primeBaseContent } from './utils/BaseContent';
 import { clearTrying } from './utils/ContentFiles';
 import { primeCatalogFromDownloads } from './utils/LanguageCatalog';
 import { primePersistedState } from './utils/Persist';
+import { primeSystemTextScale } from './utils/Theme';
 import { startWindowGeometry } from './utils/WindowGeometry';
 import languages from './utils/LanguageCatalog';
 
@@ -224,6 +225,9 @@ const renderApp = async () => {
     // What the reader left behind comes back from the app's own file before a single screen
     // reads it, because the web view's own store cannot be trusted to still hold it.
     await primePersistedState();
+    // On Android the system's font size is asked for once, so that the first screen is already
+    // drawn at the size the reader had.
+    await primeSystemTextScale();
     // A language that arrived with a content update joins the catalog before anything reads it.
     await primeCatalogFromDownloads();
     const initializedLang = await setInitialLanguage();

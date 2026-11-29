@@ -20,6 +20,22 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         clearLocalStorageIfAsked();
         super.onCreate(savedInstanceState);
+        keepTextAtItsOwnSize();
+    }
+
+    // A web view multiplies every text by the system's font size. Here the system's size does not
+    // scale the app, as on iOS: the reader sets the size of the reading text inside the app (the
+    // size control in Jump), and the rest of the screen is laid out for the sizes it was given.
+    // So the web view is held at 100%. The page reads the system's size once, on the first start
+    // without a size of its own, to begin a reader who relied on it at a step that is not
+    // smaller. This runs right after the web view is built, before the page it is loading has
+    // been laid out, and again whenever the activity is rebuilt, as it is when the system's font
+    // size changes.
+    private void keepTextAtItsOwnSize() {
+        if (getBridge() == null || getBridge().getWebView() == null) {
+            return;
+        }
+        getBridge().getWebView().getSettings().setTextZoom(100);
     }
 
     private void clearLocalStorageIfAsked() {

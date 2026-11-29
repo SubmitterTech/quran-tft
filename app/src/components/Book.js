@@ -18,10 +18,10 @@ import { LanguageRingPicker, keepInRing } from '../hooks/LanguageRing';
 import { NextPagerProgressRing } from '../hooks/NextPager';
 import { IslandSpacer } from '../hooks/IslandClearance';
 import '../assets/css/Book.css';
-import { persistSet } from '../utils/Persist';
+import { persistRemove, persistSet } from '../utils/Persist';
+import { AUTO_HYPHEN_STORAGE_KEY, RETIRED_AUTO_HYPHEN_STORAGE_KEY, readAutoHyphenation } from '../utils/Hyphenation';
 import { BackgroundProgressBar } from '../utils/BackgroundProgress';
 
-const AUTO_HYPHEN_STORAGE_KEY = 'qurantft-ah';
 const COPY_SESSION_MS = 20000;
 
 // A function whose identity never changes but that always runs the latest version of `callback`.
@@ -84,7 +84,7 @@ const CopyCountdown = React.memo(({ deadline, onCancel, colors, theme }) => {
     );
 });
 
-const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, incomingAppendixNumber = 1, onChangeFont, font, onChangeColor, colors, theme, translationApplication, introductionContent, quranData, map, appendicesContent, translation, onChangeLanguage, onPageChange = null, onIntroTranslationNeeded = null, isBackgroundWorkActive = false, backgroundWorkProgress = 0, direction, isDidYouMeanBuildBusy = false }) => {
+const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, incomingAppendixNumber = 1, onChangeFont, font, onChangeReadingSize, readingSizeOffset = 0, onChangeColor, colors, theme, translationApplication, introductionContent, quranData, map, appendicesContent, translation, onChangeLanguage, onPageChange = null, onIntroTranslationNeeded = null, isBackgroundWorkActive = false, backgroundWorkProgress = 0, direction, isDidYouMeanBuildBusy = false }) => {
     const lang = localStorage.getItem("lang")
     const magnifyConfirm = useRef(false);
     const [currentPage, setCurrentPage] = useState(parseInt(localStorage.getItem("qurantft-pn")) ? parseInt(localStorage.getItem("qurantft-pn")) : 1);
@@ -126,17 +126,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
         const saved = localStorage.getItem("qurantft-iss");
         return (saved !== null) ? JSON.parse(saved) : false;
     });
-    const [autoHyphenationEnabled, setAutoHyphenationEnabled] = useState(() => {
-        const saved = localStorage.getItem(AUTO_HYPHEN_STORAGE_KEY);
-        if (saved !== null) {
-            try {
-                return JSON.parse(saved);
-            } catch (_error) {
-                // Ignore malformed persisted values and fall back.
-            }
-        }
-        return false;
-    });
+    const [autoHyphenationEnabled, setAutoHyphenationEnabled] = useState(readAutoHyphenation);
     const isRtlDirection = direction === 'rtl';
     const isAutoHyphenationToggleVisible = !isRtlDirection;
     const isAutoHyphenationEnabled = autoHyphenationEnabled && !isRtlDirection;
@@ -256,6 +246,12 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
     useEffect(() => {
         persistSet(AUTO_HYPHEN_STORAGE_KEY, JSON.stringify(Boolean(autoHyphenationEnabled)));
     }, [autoHyphenationEnabled]);
+
+    useEffect(() => {
+        if (localStorage.getItem(RETIRED_AUTO_HYPHEN_STORAGE_KEY) !== null) {
+            persistRemove(RETIRED_AUTO_HYPHEN_STORAGE_KEY);
+        }
+    }, []);
 
     const handleAutoHyphenationChange = useCallback((nextValue) => {
         if (isRtlDirection) {
@@ -1507,6 +1503,8 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
             </div>
             {isJumpOpen &&
                 <Jump
+                    onChangeReadingSize={onChangeReadingSize}
+                    readingSizeOffset={readingSizeOffset}
                     onChangeLanguage={onChangeLanguage}
                     suraNames={jumpSuraNames}
                     onChangeFont={onChangeFont}

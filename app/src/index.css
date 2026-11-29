@@ -128,6 +128,452 @@ code {
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Reading text: verses, notes, the paragraphs and evidence boxes of the introduction and the
+  appendices. A block takes its size from a ladder (rl-main, rl-note, ...), which says how large
+  it is on a phone, a tablet and a desktop, multiplied by the reader's own setting,
+  --reading-scale, which the size control in Jump's theme view puts on the root.
+
+  Everything else keeps its Tailwind sizes and never sees that setting: the cover, the opening
+  page, the tables, the pictures and graphs, Magnify and the app's own bars and buttons. Those
+  screens were fitted by hand and are not meant to move with it.
+
+  A phone keeps the sizes it always had, whichever way it is held: Tailwind's, at Tailwind's
+  widths. Every other screen (the root's large-screen class; utils/Device says what a phone is)
+  takes the tablet size from 600 px and a desktop size one step larger than before from 840 px.
+  Whether a screen is a phone does not depend on the window's height, so a tablet's text stays
+  put while its keyboard is open. Persian text is already set as large as it goes and is the same
+  on every screen. Each size keeps the line height it was fitted with, and the padding of the
+  boxes is not touched.
+*/
+@layer components {
+  .rl {
+    font-size: calc(var(--rl-fs) * var(--reading-scale, 1));
+    line-height: calc(var(--rl-lh) * var(--reading-scale, 1));
+  }
+
+  /* Takes the ladder's size but not the reader's setting: the titles that stay stuck to the top. */
+  .rl-fixed {
+    --reading-scale: 1;
+  }
+
+  /*
+    Text in another script than the reader's own, as the verse's language ring can show, follows
+    the steps of that script: Persian starts out much larger than the others and Tamil is wider,
+    so both have less room to grow, and one script's multiplier does not fit another.
+  */
+  .rl-as-latin {
+    --reading-scale: var(--reading-scale-latin, 1);
+  }
+
+  .rl-as-fa {
+    --reading-scale: var(--reading-scale-fa, 1);
+  }
+
+  .rl-as-ta {
+    --reading-scale: var(--reading-scale-ta, 1);
+  }
+
+  /*
+    Once the reader has enlarged the text, a long word can be wider than a phone's line; it then
+    breaks rather than run off the screen. At the normal size the text wraps as it always did.
+  */
+  .reading-enlarged .rl {
+    overflow-wrap: break-word;
+  }
+
+  /*
+    Each ladder gives the size and the line height of a step, both as lengths, so that on a phone
+    they are the very values Tailwind gave these texts.
+  */
+  .rl-main,
+  .rl-note,
+  .rl-title,
+  .rl-apptitle,
+  .rl-h3 {
+    --rl-fs: 1.125rem;
+    --rl-lh: 1.75rem;
+  }
+
+  .rl-small,
+  .rl-besmele {
+    --rl-fs: 1rem;
+    --rl-lh: 1.5rem;
+  }
+
+  .rl-h1 {
+    --rl-fs: 1.875rem;
+    --rl-lh: 2.25rem;
+  }
+
+  .rl-fa-main {
+    --rl-fs: 1.875rem;
+    --rl-lh: 2.25rem;
+  }
+
+  .rl-fa-title,
+  .rl-fa-apptitle,
+  .rl-fa-small,
+  .rl-fa-app,
+  .rl-fa-besmele {
+    --rl-fs: 1.5rem;
+    --rl-lh: 2rem;
+  }
+
+  /*
+    The steps these texts always had at wider widths. A phone held on its side takes them, and
+    so does Persian on every screen.
+  */
+  @media (min-width: 768px) {
+    .rl-main,
+    .rl-title,
+    .rl-apptitle {
+      --rl-fs: 1.25rem;
+      --rl-lh: 1.75rem;
+    }
+
+    .rl-small,
+    .rl-besmele {
+      --rl-fs: 1.125rem;
+      --rl-lh: 1.75rem;
+    }
+
+    .rl-fa-main {
+      --rl-fs: 2.25rem;
+      --rl-lh: 2.5rem;
+    }
+
+    .rl-fa-title,
+    .rl-fa-apptitle,
+    .rl-fa-small,
+    .rl-fa-app,
+    .rl-fa-besmele {
+      --rl-fs: 1.875rem;
+      --rl-lh: 2.25rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rl-main,
+    .rl-title,
+    .rl-apptitle {
+      --rl-fs: 1.5rem;
+      --rl-lh: 2rem;
+    }
+
+    .rl-note,
+    .rl-small,
+    .rl-besmele {
+      --rl-fs: 1.25rem;
+      --rl-lh: 1.75rem;
+    }
+
+    .rl-fa-main {
+      --rl-fs: 3rem;
+      --rl-lh: 3rem;
+    }
+
+    .rl-fa-title,
+    .rl-fa-apptitle,
+    .rl-fa-small,
+    .rl-fa-app,
+    .rl-fa-besmele {
+      --rl-fs: 2.25rem;
+      --rl-lh: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .rl-note,
+    .rl-besmele {
+      --rl-fs: 1.5rem;
+      --rl-lh: 2rem;
+    }
+
+    .rl-fa-app,
+    .rl-fa-apptitle,
+    .rl-fa-besmele {
+      --rl-fs: 3rem;
+      --rl-lh: 3rem;
+    }
+  }
+
+  /*
+    Every other screen. Each size keeps the line height that size always had here (20 on 28, 24
+    on 32, and the same proportion for 28), so the text sits in its boxes as it did; only the
+    sizes arrive at narrower widths and go one step further. The evidence boxes and the notes
+    stay a step under the body until the widest screens, as they always were.
+  */
+  @media (min-width: 600px) {
+    .large-screen .rl-main,
+    .large-screen .rl-title,
+    .large-screen .rl-apptitle {
+      --rl-fs: 1.25rem;
+      --rl-lh: 1.75rem;
+    }
+
+    .large-screen .rl-small,
+    .large-screen .rl-besmele {
+      --rl-fs: 1.125rem;
+      --rl-lh: 1.75rem;
+    }
+  }
+
+  @media (min-width: 840px) {
+    .large-screen .rl-main,
+    .large-screen .rl-title,
+    .large-screen .rl-apptitle {
+      --rl-fs: 1.75rem;
+      --rl-lh: calc(1.75rem * 4 / 3);
+    }
+
+    .large-screen .rl-note,
+    .large-screen .rl-small,
+    .large-screen .rl-besmele {
+      --rl-fs: 1.5rem;
+      --rl-lh: 2rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .large-screen .rl-note,
+    .large-screen .rl-besmele {
+      --rl-fs: 1.75rem;
+      --rl-lh: calc(1.75rem * 4 / 3);
+    }
+  }
+
+  /*
+    A section title of an appendix sticks right under the appendix's own title: that title's
+    line, its padding (0.625rem above, 0.25rem below), less the 2 px it is pulled up by. These
+    titles do not take the reader's setting, so the line is the ladder's own.
+  */
+  .app-sticky-sub {
+    top: calc(var(--rl-lh) + 0.75rem);
+  }
+
+  /*
+    The search screen. Its texts stand a step under the reading text and keep that proportion:
+    on a phone they are what they always were; on other screens they take the sizes they had
+    from 768 px already at 600 px, as the reading text does, and from 840 px they grow by the
+    step the reading text takes there (20 to 28, so 1.4), each with its own line height. On
+    top of that they follow the reader's size upwards. They do not follow it downwards: these
+    are the smallest texts of the app as they are.
+  */
+  .find {
+    --find-scale: var(--reading-growth, 1);
+  }
+
+  @media (min-width: 840px) {
+    .large-screen .find {
+      --find-scale: calc(var(--reading-growth, 1) * 1.4);
+    }
+  }
+
+  .fd {
+    font-size: calc(var(--fd-fs) * var(--find-scale, 1));
+    line-height: calc(var(--fd-lh) * var(--find-scale, 1));
+  }
+
+  .reading-enlarged .fd {
+    overflow-wrap: break-word;
+  }
+
+  .fd-ref,
+  .fd-hint,
+  .fd-suggest-label {
+    --fd-fs: 0.75rem;
+    --fd-lh: 1rem;
+  }
+
+  .fd-result {
+    --fd-fs: 0.875rem;
+    --fd-lh: 1.25rem;
+  }
+
+  .fd-input,
+  .fd-head {
+    --fd-fs: 1rem;
+    --fd-lh: 1.5rem;
+  }
+
+  .fd-letter,
+  .fd-suggest,
+  .fd-option,
+  .fd-hint-letter {
+    --fd-fs: 1.125rem;
+    --fd-lh: 1.75rem;
+  }
+
+  .fd-head-closed {
+    --fd-fs: 1.25rem;
+    --fd-lh: 1.75rem;
+  }
+
+  @media (min-width: 768px) {
+    .fd-hint {
+      --fd-fs: 0.875rem;
+      --fd-lh: 1.25rem;
+    }
+
+    .fd-result,
+    .fd-suggest-label {
+      --fd-fs: 1rem;
+      --fd-lh: 1.5rem;
+    }
+
+    .fd-head {
+      --fd-fs: 1.125rem;
+      --fd-lh: 1.75rem;
+    }
+
+    .fd-option {
+      --fd-fs: 1.25rem;
+      --fd-lh: 1.75rem;
+    }
+
+    .fd-letter,
+    .fd-head-closed {
+      --fd-fs: 1.5rem;
+      --fd-lh: 2rem;
+    }
+  }
+
+  @media (min-width: 600px) {
+    .large-screen .fd-hint {
+      --fd-fs: 0.875rem;
+      --fd-lh: 1.25rem;
+    }
+
+    .large-screen .fd-result,
+    .large-screen .fd-suggest-label {
+      --fd-fs: 1rem;
+      --fd-lh: 1.5rem;
+    }
+
+    .large-screen .fd-head {
+      --fd-fs: 1.125rem;
+      --fd-lh: 1.75rem;
+    }
+
+    .large-screen .fd-option {
+      --fd-fs: 1.25rem;
+      --fd-lh: 1.75rem;
+    }
+
+    .large-screen .fd-letter,
+    .large-screen .fd-head-closed {
+      --fd-fs: 1.5rem;
+      --fd-lh: 2rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .fd-suggest {
+      --fd-fs: 1.25rem;
+      --fd-lh: 1.75rem;
+    }
+  }
+
+  /*
+    The subject index (a search for one letter) shows verses in full, so it reads as the
+    reading text does: 28 on its 37.33 line once the step above is applied, not larger. That is
+    the reading text of every language but Persian, whose own is larger still; the search screen
+    is one size for all of them.
+  */
+  @media (min-width: 840px) {
+    .large-screen .fd-letter {
+      --fd-fs: 1.25rem;
+      --fd-lh: calc(1.25rem * 4 / 3);
+      --fd-stick: calc(1.25rem * 4 / 3);
+    }
+  }
+
+  /*
+    The reference in the corner of a title among the results. It sits on the corner, over the
+    title's padding, and takes its room in the title's first line so that the line cannot run
+    into it; the same room is kept free at the other end so that the title stays centred. The
+    line keeps the distance from it that it keeps from the corner.
+  */
+  .fd-title-ref {
+    float: left;
+    margin: -0.25rem calc(0.25rem * var(--find-scale, 1)) 0 -1rem;
+  }
+
+  .fd-title::before {
+    content: attr(data-ref);
+    float: right;
+    visibility: hidden;
+    margin: -0.25rem -1rem 0 calc(0.25rem * var(--find-scale, 1));
+    font-size: calc(0.75rem * var(--find-scale, 1));
+    line-height: calc(1rem * var(--find-scale, 1));
+  }
+
+  /*
+    A closed section is a bar of 2.5rem, and so is the title row of the verses section, which
+    also holds the selection keys. Both grow by what the line of their title grows, so the room
+    around the title stays what it is at the normal size.
+  */
+  .fd-bar,
+  .fd-head-row {
+    height: calc(2.5rem + var(--fd-lh) * (var(--find-scale, 1) - 1));
+  }
+
+  /*
+    The search box grows whole, its padding with its text: the hit counter in its corner then
+    stays as clear of what is typed under it as it is at the normal size.
+  */
+  .fd-input {
+    padding-top: calc(0.5rem * var(--find-scale, 1));
+    padding-bottom: calc(0.5rem * var(--find-scale, 1));
+  }
+
+  /* An open entry of the subject index stays on top; its open sub-entry sticks under it. */
+  .fd-letter-stick {
+    top: calc(var(--fd-stick, 1.75rem) * var(--find-scale, 1) + 1rem);
+  }
+
+  .fd-hint-box {
+    max-width: calc(42rem * var(--find-scale, 1));
+  }
+
+  .fd-icon {
+    width: calc(1rem * var(--find-scale, 1));
+    height: calc(1rem * var(--find-scale, 1));
+  }
+
+  .fd-icon-sm {
+    width: calc(0.875rem * var(--find-scale, 1));
+    height: calc(0.875rem * var(--find-scale, 1));
+  }
+
+  .fd-bullet {
+    width: calc(0.75rem * var(--find-scale, 1));
+    height: calc(0.75rem * var(--find-scale, 1));
+    margin-left: calc(0.125rem * var(--find-scale, 1));
+    margin-right: calc(0.125rem * var(--find-scale, 1));
+  }
+
+  /* Lines of the help text that start where the text after an icon starts. */
+  .fd-indent {
+    padding-left: calc(1rem * var(--find-scale, 1) + 0.25rem);
+  }
+
+  .fd-indent-wide {
+    padding-left: calc(1rem * var(--find-scale, 1) + 0.5rem);
+  }
+
+  [dir="rtl"] .fd-indent {
+    padding-left: 0;
+    padding-right: calc(1rem * var(--find-scale, 1) + 0.25rem);
+  }
+
+  [dir="rtl"] .fd-indent-wide {
+    padding-left: 0;
+    padding-right: calc(1rem * var(--find-scale, 1) + 0.5rem);
+  }
+}
+
 @keyframes animate-scale {
   0% { transform: scale(1); }
   50% { transform: scale(1.33); }

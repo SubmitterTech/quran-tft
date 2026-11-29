@@ -2378,7 +2378,7 @@ const Magnify = ({
     const isSearchableQuery = searchTerm.trim().length > 1 || isSingleLocalizedDigit(searchTerm.trim(), langDigits);
 
     return (
-        <div className={` w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="jump-screen">
+        <div className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="jump-screen">
             <div
                 ref={islandRootRef}
                 className={`app-safe-x fixed flex flex-col items-center justify-start faster inset-0 outline-none focus:outline-none overflow-auto `}
@@ -2395,11 +2395,11 @@ const Magnify = ({
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 onFocus={() => { setOptionsVisible(false) }}
-                                className={`w-full p-2 rounded ${colors[theme]["surface"]["base"]} ${colors[theme]["text"]["on-deep"]} ${colors[theme]["text"]["on-deep-placeholder"]} ring-1 ${colors[theme]["theme-mode"] === 'light' ? `ring-black/10` : `ring-white/10`} focus:outline-none focus:ring-2 ${colors[theme]["effect"]["focus-ring"]}`}
+                                className={`fd fd-input w-full px-2 rounded ${colors[theme]["surface"]["base"]} ${colors[theme]["text"]["on-deep"]} ${colors[theme]["text"]["on-deep-placeholder"]} ring-1 ${colors[theme]["theme-mode"] === 'light' ? `ring-black/10` : `ring-white/10`} focus:outline-none focus:ring-2 ${colors[theme]["effect"]["focus-ring"]}`}
                             />
                             {hitCounts.length > 0 && searchTerm.length > 1 && (
                                 <span
-                                    className={`absolute top-0 ${direction === 'rtl' ? 'left-1' : 'right-1'} text-xs pointer-events-none ${colors[theme]["accent"]["top"]} max-w-[97%] overflow-hidden whitespace-nowrap text-ellipsis`}
+                                    className={`absolute top-0 ${direction === 'rtl' ? 'left-1' : 'right-1'} fd fd-ref pointer-events-none ${colors[theme]["accent"]["top"]} max-w-[97%] overflow-hidden whitespace-nowrap text-ellipsis`}
                                 >
                                     {hitCounts.map((group, gi) => (
                                         <span key={gi}>
@@ -2422,7 +2422,7 @@ const Magnify = ({
                                     className={`absolute rounded-md left-0 right-0 top-full mt-2 z-[145] ring-1 ${colors[theme]["border"]["focus"]}`}
                                 >
                                     <div className={`rounded-md shadow-lg ring-1 ${colors[theme]["theme-mode"] === 'light' ? `ring-black/10` : `ring-white/10`} ${colors[theme]["surface"]["base"]} overflow-hidden`}>
-                                        <div className={`px-1 py-1.5 text-[11px] text-xs md:text-base text-start border-b mx-2 ${colors[theme]["border"]["soft"]} ${colors[theme]["text"]["on-deep-soft"]}`}>
+                                        <div className={`px-1 py-1.5 fd fd-suggest-label text-start border-b mx-2 ${colors[theme]["border"]["soft"]} ${colors[theme]["text"]["on-deep-soft"]}`}>
                                             {didYouMeanLabel}
                                         </div>
                                         <div className="flex flex-col">
@@ -2435,7 +2435,7 @@ const Magnify = ({
                                                             inputRef.current.focus();
                                                         }
                                                     }}
-                                                    className={`text-start mx-2 px-2 py-3 text-lg lg:text-xl border-b last:border-b-0 transition-colors duration-100 ease-linear ${colors[theme]["border"]["soft"]} ${colors[theme]["accent"]["on-deep"]}`}
+                                                    className={`text-start mx-2 px-2 py-3 fd fd-suggest border-b last:border-b-0 transition-colors duration-100 ease-linear ${colors[theme]["border"]["soft"]} ${colors[theme]["accent"]["on-deep"]}`}
                                                 >
                                                     {suggestion}
                                                 </button>
@@ -2485,14 +2485,14 @@ const Magnify = ({
                         style={{
                             marginBottom: `calc(var(--app-controls-safe-bottom) + ${window.innerWidth >= 1024 ? '4rem' : '3rem'})`
                         }}>
-                        <div className={`${loadedTitles.length > 0 ? titlesVisible ? `flex-1 mx-1 lg:mx-0 ring-1 ${colors[theme]["surface"]["top"]}` : `h-10 p-1 mx-1 lg:mx-0 ring-1 ${colors[theme]["surface"]["bottom"]}` : "hidden"} ${loadedVerses.length > 0 ? "" : "lg:col-span-2"} transition-all duration-100 ease-linear  overflow-auto rounded ${colors[theme]["border"]["focus"]} `}>
+                        <div className={`${loadedTitles.length > 0 ? titlesVisible ? `flex-1 mx-1 lg:mx-0 ring-1 ${colors[theme]["surface"]["top"]}` : `fd-bar fd-head-closed p-1 mx-1 lg:mx-0 ring-1 ${colors[theme]["surface"]["bottom"]}` : "hidden"} ${loadedVerses.length > 0 ? "" : "lg:col-span-2"} transition-all duration-100 ease-linear  overflow-auto rounded ${colors[theme]["border"]["focus"]} `}>
                             <div
                                 data-island-item
                                 onClick={() => setTitlesVisible(!titlesVisible)}
-                                className={`${loadedTitles.length > 0 ? "opacity-100" : "opacity-0 h-0"} ${titlesVisible ? `sticky z-40 top-0 text-base md:text-lg mb-1.5 p-2 justify-center rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between px-2 text-xl md:text-2xl`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
+                                className={`${loadedTitles.length > 0 ? "opacity-100" : "opacity-0 h-0"} ${titlesVisible ? `sticky z-40 top-0 fd fd-head mb-1.5 p-2 justify-center rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between px-2 fd fd-head-closed`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
                                 <div className={`${titlesVisible ? "" : "flex justify-between w-full"}`}>{translationApplication.titles}{` `}<span className={`${colors[theme]["accent"]["top"]}`}>{searchResultTitles.length}</span></div>
                             </div>
-                            <div className={`text-sm md:text-base w-full ${colors[theme]["text"]["top"]} `}>
+                            <div className={`fd fd-result w-full ${colors[theme]["text"]["top"]} `}>
                                 <div data-island-list className={`w-full flex flex-col space-y-1.5 ${titlesVisible ? `pb-1.5` : ``}`}>
                                     {titlesVisible &&
                                         (
@@ -2508,9 +2508,10 @@ const Magnify = ({
                                                             }
                                                         }}
                                                         key={`title-${thekey}-${index}`}
-                                                        className={`py-2 px-5 rounded relative ${colors[theme]["surface"]["base"]} ${colors[theme]["text"]["on-deep"]} cursor-pointer mx-1.5 md:mr-2 whitespace-pre-line text-center ${pulsate}`}
+                                                        className={`fd-title py-2 px-5 rounded relative ${colors[theme]["surface"]["base"]} ${colors[theme]["text"]["on-deep"]} cursor-pointer mx-1.5 md:mr-2 whitespace-pre-line text-center ${pulsate}`}
+                                                        data-ref={thekey}
                                                         onClick={handleConfirm(thekey, `title`)}>
-                                                        <span className="text-sky-500 absolute top-1 left-1 text-xs">{result.suraNumber}:{result.titleNumber}</span> {renderTitleResultText(result)}
+                                                        <span className="text-sky-500 fd fd-ref fd-title-ref">{result.suraNumber}:{result.titleNumber}</span> {renderTitleResultText(result)}
                                                     </div>
                                                 );
                                             })
@@ -2519,8 +2520,8 @@ const Magnify = ({
                             </div>
                         </div>
 
-                        <div className={`${loadedVerses.length > 0 ? versesVisible ? " flex-1 mx-1 lg:mx-0 ring-1 " : "h-10 mx-1 lg:mx-0 ring-1 " : "hidden"} ${loadedTitles.length > 0 ? "" : " lg:col-span-2"} transition-all duration-100 ease-linear overflow-auto rounded ${colors[theme]["border"]["focus"]} ${colors[theme]["surface"]["bottom"]}`}>
-                            <div data-island-item className={`${loadedVerses.length > 0 ? "opacity-100" : "opacity-0 h-0"} ${versesVisible ? `sticky top-0 text-base md:text-lg mb-1.5 justify-between rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between text-xl md:text-2xl`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
+                        <div className={`${loadedVerses.length > 0 ? versesVisible ? " flex-1 mx-1 lg:mx-0 ring-1 " : "fd-bar fd-head-closed mx-1 lg:mx-0 ring-1 " : "hidden"} ${loadedTitles.length > 0 ? "" : " lg:col-span-2"} transition-all duration-100 ease-linear overflow-auto rounded ${colors[theme]["border"]["focus"]} ${colors[theme]["surface"]["bottom"]}`}>
+                            <div data-island-item className={`${loadedVerses.length > 0 ? "opacity-100" : "opacity-0 h-0"} ${versesVisible ? `sticky top-0 fd fd-head mb-1.5 justify-between rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between fd fd-head-closed`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
                                 {versesVisible &&
                                     <div
                                         onClick={() => handleSelectAll()}
@@ -2533,7 +2534,7 @@ const Magnify = ({
                                 }
                                 <div
                                     onClick={() => setVersesVisible(!versesVisible)}
-                                    className={`flex items-center w-full p-3 h-10`}>
+                                    className={`flex items-center w-full p-3 ${versesVisible ? 'fd-head-row' : 'h-full'}`}>
                                     <div dir={direction} className={`w-full flex items-center ${versesVisible ? `justify-center space-x-2` : `justify-between`}`}>
                                         <div className={`${direction === 'rtl' ? `pl-5` : ``}`}>{translationApplication.verses}{` `}</div>
                                         <div className={`${colors[theme]["accent"]["top"]}`}>{searchResultVerses.length}</div>
@@ -2552,7 +2553,7 @@ const Magnify = ({
                             </div>
                             <div
                                 lang={lang}
-                                className={`text-sm md:text-base text-justify ${hyphenClassName} w-full ${colors[theme]["text"]["top"]} ${loadedVerses.length > 0 ? "max-h-full" : "h-0"}`}>
+                                className={`fd fd-result text-justify ${hyphenClassName} w-full ${colors[theme]["text"]["top"]} ${loadedVerses.length > 0 ? "max-h-full" : "h-0"}`}>
                                 <div data-island-list className={`w-full flex flex-col space-y-1.5 ${versesVisible ? `pb-1.5` : ``}`}>
                                     {versesVisible &&
                                         (
@@ -2582,16 +2583,16 @@ const Magnify = ({
 
                         </div>
 
-                        <div className={`${loadedNotes.length > 0 ? notesVisible ? "flex-1 mx-1 lg:mx-0 ring-1" : "h-10 p-1 mx-1 lg:mx-0 ring-1" : "hidden"} ${loadedAppendices.length > 0 ? "" : "lg:col-span-2"} transition-all duration-100 ease-linear  overflow-auto rounded ${colors[theme]["border"]["focus"]} ${colors[theme]["surface"]["bottom"]}`}>
+                        <div className={`${loadedNotes.length > 0 ? notesVisible ? "flex-1 mx-1 lg:mx-0 ring-1" : "fd-bar fd-head-closed p-1 mx-1 lg:mx-0 ring-1" : "hidden"} ${loadedAppendices.length > 0 ? "" : "lg:col-span-2"} transition-all duration-100 ease-linear  overflow-auto rounded ${colors[theme]["border"]["focus"]} ${colors[theme]["surface"]["bottom"]}`}>
                             <div
                                 data-island-item
                                 onClick={() => setNotesVisible(!notesVisible)}
-                                className={`${loadedNotes.length > 0 ? "opacity-100" : "opacity-0 "} ${notesVisible ? `sticky top-0 text-base md:text-lg mb-1.5 p-2 justify-center rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between px-2 text-xl md:text-2xl`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
+                                className={`${loadedNotes.length > 0 ? "opacity-100" : "opacity-0 "} ${notesVisible ? `sticky top-0 fd fd-head mb-1.5 p-2 justify-center rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between px-2 fd fd-head-closed`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
                                 <div className={`${notesVisible ? "" : "flex justify-between w-full"}`}>{translationApplication.notes}{` `}<span className={`${colors[theme]["accent"]["top"]}`}>{searchResultNotes.length}</span></div>
                             </div>
                             <div
                                 lang={lang}
-                                className={`text-sm md:text-base text-justify ${hyphenClassName} w-full ${colors[theme]["text"]["top"]} transition-all duration-100 ease-linear ${loadedNotes.length > 0 ? "max-h-full" : "h-0"}`}>
+                                className={`fd fd-result text-justify ${hyphenClassName} w-full ${colors[theme]["text"]["top"]} transition-all duration-100 ease-linear ${loadedNotes.length > 0 ? "max-h-full" : "h-0"}`}>
                                 <div data-island-list className={`w-full flex flex-col space-y-1.5 ${notesVisible ? `pb-1.5` : ``}`}>
                                     {notesVisible &&
                                         (loadedNotes.map((result, index) => {
@@ -2618,16 +2619,16 @@ const Magnify = ({
 
                         </div>
 
-                        <div className={`${loadedAppendices.length > 0 ? appendicesVisible ? "flex-1 mx-1 lg:mx-0 ring-1" : "h-10 p-1 mx-1 lg:mx-0 ring-1" : "hidden"} ${loadedNotes.length > 0 ? "" : "lg:col-span-2"} transition-all duration-100 ease-linear  overflow-auto rounded ${colors[theme]["border"]["focus"]} ${colors[theme]["surface"]["bottom"]}`}>
+                        <div className={`${loadedAppendices.length > 0 ? appendicesVisible ? "flex-1 mx-1 lg:mx-0 ring-1" : "fd-bar fd-head-closed p-1 mx-1 lg:mx-0 ring-1" : "hidden"} ${loadedNotes.length > 0 ? "" : "lg:col-span-2"} transition-all duration-100 ease-linear  overflow-auto rounded ${colors[theme]["border"]["focus"]} ${colors[theme]["surface"]["bottom"]}`}>
                             <div
                                 data-island-item
                                 onClick={() => setAppendicesVisible(!appendicesVisible)}
-                                className={`${loadedAppendices.length > 0 ? "opacity-100" : "opacity-0 "} ${appendicesVisible ? `sticky top-0 text-base md:text-lg mb-1.5 p-2 justify-center rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between px-2 text-xl md:text-2xl`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
+                                className={`${loadedAppendices.length > 0 ? "opacity-100" : "opacity-0 "} ${appendicesVisible ? `sticky top-0 fd fd-head mb-1.5 p-2 justify-center rounded-t drop-shadow-md backdrop-blur-xl` : ` h-full justify-between px-2 fd fd-head-closed`} transition-all duration-100 ease-linear flex items-center text-center ${colors[theme]["text"]["bottom"]}`}>
                                 <div className={`${appendicesVisible ? "" : "flex justify-between w-full"}`}>{translationApplication.appendices}{` `}<span className={`${colors[theme]["accent"]["top"]}`}>{searchResultAppendices.length}</span></div>
                             </div>
                             <div
                                 lang={lang}
-                                className={`text-sm md:text-base text-justify ${hyphenClassName} w-full ${colors[theme]["text"]["top"]} transition-all duration-100 ease-linear ${loadedAppendices.length > 0 ? "max-h-full" : "h-0"}`}>
+                                className={`fd fd-result text-justify ${hyphenClassName} w-full ${colors[theme]["text"]["top"]} transition-all duration-100 ease-linear ${loadedAppendices.length > 0 ? "max-h-full" : "h-0"}`}>
                                 <div data-island-list className={`w-full flex flex-col space-y-1.5 ${appendicesVisible ? "mb-10 pb-1.5" : ""}`}>
                                     {appendicesVisible &&
                                         loadedAppendices.map((result, index) => {
@@ -2674,60 +2675,60 @@ const Magnify = ({
                             marginBottom: `calc(var(--app-controls-safe-bottom) + ${window.innerWidth >= 1024 ? '4rem' : '3rem'})`
                         }}
                     >
-                        <div data-island-list className={`text-xs md:text-sm ${colors[theme]["text"]["logger"]} space-y-2.5 max-w-2xl`}>
+                        <div data-island-list className={`fd fd-hint ${colors[theme]["text"]["logger"]} space-y-2.5 fd-hint-box`}>
                             <div className="flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
                                 <span>{translationApplication?.searchHint1}</span>
                             </div>
                             <div className="flex items-center gap-1 mt-1">
-                                <span className="w-3 h-3 shrink-0 mx-0.5 flex items-center justify-center">•</span>
+                                <span className="fd-bullet shrink-0 flex items-center justify-center">•</span>
                                 <span>{translationApplication?.searchHintExamples}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>{translationApplication?.searchHint2aEx}</span>
                                 <span>{translationApplication?.searchHint2a}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>{translationApplication?.searchHint2bEx}</span>
                                 <span>{translationApplication?.searchHint2b}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>2:255</span>
                                 <span>{translationApplication?.searchHint3a}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>2:1-5</span>
                                 <span>{translationApplication?.searchHint3b}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>2:</span>
                                 <span>{translationApplication?.searchHint3c}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>:12</span>
                                 <span>{translationApplication?.searchHint3d}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span>{translationApplication?.searchHint4a}</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>2:255, :12</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>2:1-5; :12</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className={`shrink-0 font-mono font-bold ${colors[theme]["accent"]["top"]}`}>2: 3:45 :7</span>
                             </div>
-                            <div className={`flex items-center gap-2.5 ${direction === 'rtl' ? 'pr-5' : 'pl-5'}`}>
+                            <div className={`flex items-center gap-2.5 fd-indent`}>
                                 <span className="opacity-60">{translationApplication?.searchHint4b}</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className={`shrink-0 font-mono font-bold text-lg ${colors[theme]["accent"]["top"]}`}>A</span>
+                                <span className={`shrink-0 font-mono font-bold fd fd-hint-letter ${colors[theme]["accent"]["top"]}`}>A</span>
                                 <span>{translationApplication?.searchHint5}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
                                 <span>{direction === 'rtl' ? translationApplication?.exact : translationApplication?.searchHint6}</span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -2735,26 +2736,26 @@ const Magnify = ({
                                 <span>{translationApplication?.searchHint7}</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672ZM12 2.25V4.5m5.834.166-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243-1.59-1.591" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672ZM12 2.25V4.5m5.834.166-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243-1.59-1.591" /></svg>
                                 <span>{translationApplication?.searchHint8}</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" /></svg>
                                 <span>{translationApplication?.searchHint9}</span>
                             </div>
-                            <div className={`flex items-center gap-2 ${direction === 'rtl' ? 'pr-6' : 'pl-6'}`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12" /></svg>
+                            <div className={`flex items-center gap-2 fd-indent-wide`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon-sm shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12" /></svg>
                                 <span>{translationApplication?.searchHint10}</span>
                             </div>
-                            <div className={`flex items-center gap-2 ${direction === 'rtl' ? 'pr-6' : 'pl-6'}`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" /></svg>
+                            <div className={`flex items-center gap-2 fd-indent-wide`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon-sm shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" /></svg>
                                 <span>{translationApplication?.copied?.replace('!', '')}</span>
                                 <span className="opacity-40">|</span>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3.5 h-3.5 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon-sm shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" /></svg>
                                 <span>Link</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="fd-icon shrink-0"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
                                 <span>{translationApplication?.searchHint11}</span>
                             </div>
                         </div>
@@ -2765,7 +2766,7 @@ const Magnify = ({
                         style={{
                             marginBottom: `calc(var(--app-controls-safe-bottom) + ${window.innerWidth >= 1024 ? '4.2rem' : '3.2rem'})`
                         }}>
-                        <div className={`text-lg md:text-2xl w-full p-0.5 ${colors[theme]["text"]["top"]} transition-all duration-100 ease-linear `}>
+                        <div className={`fd fd-letter w-full p-0.5 ${colors[theme]["text"]["top"]} transition-all duration-100 ease-linear `}>
                             <div data-island-list className={` w-full flex flex-col space-y-1.5 transition-all duration-200 ease-linear `}>
                                 {Object.entries(loadedMap).map(([exp, themeorref], index) => (
                                     <div
@@ -2790,7 +2791,7 @@ const Magnify = ({
                                                             <div key={innerTheme} className={`p-1 ${colors[theme]["surface"]["middle"]} rounded`}>
                                                                 <div
                                                                     onClick={() => handleSubThemeClick(index + "-" + searchTerm, innerTheme)}
-                                                                    className={`p-1 cursor-pointer ${colors[theme]["surface"]["middle"]} ${openSubTheme[index + "-" + searchTerm]?.[innerTheme] ? "sticky top-11 " : ""}`}>
+                                                                    className={`p-1 cursor-pointer ${colors[theme]["surface"]["middle"]} ${openSubTheme[index + "-" + searchTerm]?.[innerTheme] ? "sticky fd-letter-stick " : ""}`}>
                                                                     {innerTheme}
                                                                 </div>
                                                                 {openSubTheme[index + "-" + searchTerm]?.[innerTheme] && (
@@ -2816,12 +2817,12 @@ const Magnify = ({
                     dir={direction}
                     className={`fixed ${colors[theme]["surface"]["base"]} z-[146] shadow-lg rounded px-1 py-1.5 border ${colors[theme]["border"]["strong"]}`}
                     style={{
-                        top: `calc(3.3rem + var(--app-safe-top) * 0.76)`,
+                        top: `calc(0.8rem + 2.5rem * var(--find-scale, 1) + var(--app-safe-top) * 0.76)`,
                         right: 'calc(var(--app-safe-right) + 0.25rem)',
                         left: 'calc(var(--app-safe-left) + 0.25rem)',
                     }}
                 >
-                    <div className={`flex flex-col text-lg md:text-xl`}>
+                    <div className={`flex flex-col fd fd-option`}>
                         {direction !== 'rtl' && (
                             <label className={`flex items-center justify-between md:justify-end gap-2 p-3 border-b cursor-pointer ${colors[theme]["border"]["soft"]}`}>
                                 <span className={`${caseSensitive ? colors[theme]["text"]["on-deep"] : colors[theme]["text"]["on-deep-soft"]}`}>{translationApplication?.case}</span>

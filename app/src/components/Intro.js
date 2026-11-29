@@ -237,8 +237,12 @@ const Intro = ({
         }
 
         introContent.sort((a, b) => a.order - b.order);
-        const smallTextTheme = isPersian ? `text-2xl md:text-3xl lg:text-4xl ` : `text-base md:text-lg lg:text-xl `;
+        // The page keeps the sizes it always had (textTheme), which the graphs and pictures on it
+        // still inherit. Its paragraphs, titles and evidence boxes follow the reading size
+        // (index.css).
         const textTheme = isPersian ? `text-3xl md:text-4xl lg:text-5xl` : `text-lg md:text-xl lg:text-2xl `;
+        const paragraphTextTheme = isPersian ? `rl rl-fa-main` : `rl rl-main`;
+        const smallTextTheme = isPersian ? `rl rl-fa-small` : `rl rl-small`;
         const renderContent = introContent.map((item, index) => {
             if (item.type === 'titles') {
                 const bsml = translationApplication.bsml.toLocaleLowerCase(lang);
@@ -250,7 +254,7 @@ const Intro = ({
                         key={`title-${index}`}
                         dir={direction}
                         ref={(el) => textRememberRef.current["intro-" + item.type + "-" + item.order] = el}
-                        className={hasBesmele ? `select-none w-full my-1.5 py-1.5 px-2.5 text-neutral-900 rounded ${textTheme} bg-gradient-to-r ${direction === 'rtl' ? ` from-sky-500 to-cyan-300` : ` from-cyan-300 to-sky-500`} besmele` : `${pulsate} select-text w-full flex items-center justify-center text-center p-2 font-semibold ${baseTextColor}  whitespace-pre-line ${item.order === 0 ? "text-3xl font-bold" : " text-lg"}`}>
+                        className={hasBesmele ? `select-none w-full my-1.5 py-1.5 px-2.5 text-neutral-900 rounded ${paragraphTextTheme} bg-gradient-to-r ${direction === 'rtl' ? ` from-sky-500 to-cyan-300` : ` from-cyan-300 to-sky-500`} besmele` : `${pulsate} select-text w-full flex items-center justify-center text-center p-2 font-semibold ${baseTextColor}  whitespace-pre-line ${item.order === 0 ? "rl rl-h1 font-bold" : " rl rl-h3"}`}>
                         <h2>{applyHyphenation(item.content)}</h2>
                     </div>
                 );
@@ -263,7 +267,7 @@ const Intro = ({
                         key={`text-${index}`}
                         ref={(el) => textRememberRef.current["intro-" + item.type + "-" + item.order] = el}
                         onClick={(e) => handleRefClick(e, item.type + "-" + item.order)}
-                        className={`select-text rounded ${colors[theme]["surface"]["top"]} ${colors[theme]["text"]["middle"]} p-1 mb-1 flex w-full justify-center ${hyphenClassName} ${pulsate}`}>
+                        className={`select-text rounded ${colors[theme]["surface"]["top"]} ${colors[theme]["text"]["middle"]} p-1 mb-1 flex w-full justify-center ${paragraphTextTheme} ${hyphenClassName} ${pulsate}`}>
                         <p className={`px-0.5 md:px-1`}>
                             {parseReferencesWithHyphen(item.content, "intro-" + item.type + "-" + item.order, null, {
                                 onReferenceTokenClick: handleReferenceTokenClick,

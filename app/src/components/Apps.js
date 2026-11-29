@@ -314,6 +314,13 @@ const Apps = ({ colors, theme, translationApplication, parseReferences, appendic
         );
     }, [colors, theme, parseReferencesWithHyphen, notify, isPersian, handleClick, applyHyphenation, handleReferenceTokenClick, getReferenceTokenColorClass]);
 
+    // The page keeps the sizes it always had (textTheme, below), which its tables and pictures
+    // still inherit. Its paragraphs and evidence boxes follow the reading size; its titles take
+    // the ladder's size but stay as they are when the reader changes the size, because they
+    // stay stuck to the top of the screen (index.css).
+    const paragraphTextTheme = isPersian ? `rl rl-fa-app` : `rl rl-main`;
+    const titleTextTheme = isPersian ? `rl rl-fa-apptitle rl-fixed` : `rl rl-apptitle rl-fixed`;
+
     const renderContentItem = (appno, item, index) => {
         switch (item.type) {
             case 'title':
@@ -326,7 +333,7 @@ const Apps = ({ colors, theme, translationApplication, parseReferences, appendic
                     <div
                         key={`app-${appno}-${item.type}-${item.order}`}
                         dir={direction}
-                        className={`${isAppendixTitle ? `island-aside-even px-2 pb-1 pt-2.5 ${baseMutedTextColor}` : `${pulsateTitle} island-aside-even sticky top-10 px-2 pb-1 pt-2 ${baseTextColor}`} flex items-center justify-center text-center  font-semibold  ${colors[theme]["surface"]["base"]} `}
+                        className={`${isAppendixTitle ? `island-aside-even px-2 pb-1 pt-2.5 ${baseMutedTextColor}` : `${pulsateTitle} island-aside-even sticky app-sticky-sub px-2 pb-1 pt-2 ${baseTextColor}`} ${titleTextTheme} flex items-center justify-center text-center  font-semibold  ${colors[theme]["surface"]["base"]} `}
                         ref={isAppendixTitle ? (el) => appendixRef.current[`appendix-${item.content.match(/\d+/)[0]}`] = el : (el) => textRef.current[appno + "-" + index] = el}>
                         {applyHyphenation(item.content)}
                     </div>
@@ -340,7 +347,7 @@ const Apps = ({ colors, theme, translationApplication, parseReferences, appendic
                         key={`app-${appno}-${item.type}-${item.order}`}
                         ref={(el) => textRef.current[appno + "-" + index] = el}
                         onClick={(e) => handleClick(e, appno, index)}
-                        className={`rounded ${colors[theme]["surface"]["top"]} ${colors[theme]["text"]["top"]} p-0.5 mb-1 flex w-full text-justify ${hyphenClassName} ${pulsate}`}>
+                        className={`rounded ${colors[theme]["surface"]["top"]} ${colors[theme]["text"]["top"]} p-0.5 mb-1 flex w-full text-justify ${paragraphTextTheme} ${hyphenClassName} ${pulsate}`}>
                         <div className={`overflow-x-auto`}>
                             <p className={`px-1 break-words`}>
                                 {parseReferencesWithHyphen(item.content, appno + "-" + index, null, {
@@ -352,7 +359,7 @@ const Apps = ({ colors, theme, translationApplication, parseReferences, appendic
                     </div>
                 );
             case 'evidence':
-                const evidenceTextTheme = isPersian ? `text-2xl md:text-3xl lg:text-4xl xl:text-5xl` : `text-base md:text-lg lg:text-xl `;
+                const evidenceTextTheme = isPersian ? `rl rl-fa-app` : `rl rl-small`;
 
                 return (
                     <div

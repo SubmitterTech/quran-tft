@@ -962,8 +962,8 @@ const Pages = React.memo(({
                         const hasTitleAsterisk = (title && title.includes('*'));
                         const displayVerseText = applyHyphenation(verseText);
                         const displayTitle = title ? applyHyphenation(title) : title;
-                        const verseTextTheme = isPersian ? `text-3xl md:text-4xl lg:text-5xl ` : `text-lg md:text-xl lg:text-2xl `;
-                        const titleTextTheme = isPersian ? `text-2xl md:text-3xl lg:text-4xl ` : `text-lg md:text-xl lg:text-2xl font-semibold `;
+                        const verseTextTheme = isPersian ? `rl rl-fa-main ` : `rl rl-main `;
+                        const titleTextTheme = isPersian ? `rl rl-fa-title ` : `rl rl-title font-semibold `;
                         const verseClassName = `${verseTextTheme} p-0.5 md:p-1 m-0.5 w-full flex flex-col cursor-pointer rounded ${hyphenClassName} text-justify `;
                         const titleClassName = `${titleTextTheme} mx-1 my-0.5 italic rounded  text-center whitespace-pre-wrap ${colors[theme]["surface"]["base"]} ${colors[theme]["text"]["on-deep"]} `;
                         const verseKey = `${suraNumber}:${verseNumber}`;
@@ -1062,7 +1062,7 @@ const Pages = React.memo(({
                                                     if (isTamil(lang)) {
                                                         gw = stripTamilFinalVirama(gw);
                                                     }
-                                                    const textTheme = isPersian ? `text-2xl md:text-3xl lg:text-4xl xl:text-5xl` : `text-base md:text-lg lg:text-xl xl:text-2xl `;
+                                                    const textTheme = isPersian ? `rl rl-fa-besmele` : `rl rl-besmele `;
                                                     if (hasGODinit.toLowerCase().search(gw) !== -1) {
                                                         return (
                                                             <div key={`last-title-${suraNumber}-${verseNumber}`}
@@ -1164,18 +1164,21 @@ const Pages = React.memo(({
                 </div>
                 {
                     (() => {
+                        // The box keeps the sizes it always had, for the tables in it; the notes and
+                        // their heading follow the reading size.
                         const textTheme = isPersian ? `text-2xl md:text-3xl lg:text-4xl xl:text-5xl` : `text-lg lg:text-xl xl:text-2xl `;
+                        const noteTextTheme = isPersian ? `rl rl-fa-app` : `rl rl-note`;
 
                         return (
                             notesData.data.length > 0 &&
                             <div
                                 dir={direction}
                                 className={`${colors[theme]["surface"]["bottom"]} mx-0.5 my-3 rounded p-1 ${textTheme} text-justify ${colors[theme]["text"]["middle"]} flex flex-col space-y-1 whitespace-pre-line break-words`}>
-                                <h3 className={`p-1`}>{translationApplication?.notes}:</h3>
+                                <h3 className={`p-1 ${noteTextTheme}`}>{translationApplication?.notes}:</h3>
 
                                 {notesData.data.map((note, index) => (
                                     <div
-                                        className={`${colors[theme]["surface"]["middle"]} ${hyphenClassName} rounded p-2 ${colors[theme]["text"]["middle"]} ${focusedNoteIndices[index] ? 'animate-pulse' : ''}`}
+                                        className={`${colors[theme]["surface"]["middle"]} ${hyphenClassName} ${noteTextTheme} rounded p-2 ${colors[theme]["text"]["middle"]} ${focusedNoteIndices[index] ? 'animate-pulse' : ''}`}
                                         ref={(el) => noteRefs.current[index] = el}
                                         key={"notes:" + index}
                                         lang={lang}

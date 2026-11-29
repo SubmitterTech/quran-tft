@@ -17,6 +17,7 @@
     "@capacitor/ios": "^8.5.2",
     "@capacitor/screen-orientation": "^8.0.1",
     "@capacitor/share": "^8.0.2",
+    "@capacitor/text-zoom": "^8.0.1",
     "@capacitor/toast": "^8.0.1",
     "@fontsource/noto-sans-tamil": "^5.3.0",
     "@fontsource/noto-serif-tamil": "^5.3.0",

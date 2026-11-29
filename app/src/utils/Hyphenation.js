@@ -214,3 +214,22 @@ export const hyphenateReactNode = (node, applyHyphenation) => {
 
     return node;
 };
+
+// While hyphenation started switched off, the app itself stored "off" on the first start, so a
+// value under the first name says nothing about what the reader wants. The choice is kept under
+// a new name, which starts every reader at "on" once, and the first name is only cleared.
+export const AUTO_HYPHEN_STORAGE_KEY = 'qurantft-ah2';
+export const RETIRED_AUTO_HYPHEN_STORAGE_KEY = 'qurantft-ah';
+
+// Whether the reader has hyphenation on: their own choice if they made one, on otherwise.
+export const readAutoHyphenation = () => {
+    const saved = localStorage.getItem(AUTO_HYPHEN_STORAGE_KEY);
+    if (saved !== null) {
+        try {
+            return Boolean(JSON.parse(saved));
+        } catch (_error) {
+            // A value that cannot be read counts as no choice.
+        }
+    }
+    return true;
+};

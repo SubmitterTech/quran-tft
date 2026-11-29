@@ -66,6 +66,25 @@ const isTabletSizedScreen = () => {
   return smallestScreenSide >= PHONE_SMALLEST_SIDE_THRESHOLD;
 };
 
+const shorterSide = (width, height) => (
+  typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0 ? Math.min(width, height) : 0
+);
+
+// Whether the reading text takes its larger steps (index.css). A phone keeps the sizes it always
+// had, whichever way it is held, and a phone is what the orientation lock below calls one: a
+// screen whose shorter side is under 600 px. The screen is asked rather than the window, because
+// a tablet's window is shorter than that too while its keyboard is open or it shares the screen.
+// A window that is itself large enough settles it where the screen answers for another display
+// than the one in use.
+export const isLargeScreen = () => {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const screenSide = shorterSide(window.screen?.width, window.screen?.height);
+  const windowSide = shorterSide(window.innerWidth, window.innerHeight);
+  return Math.max(screenSide, windowSide) >= PHONE_SMALLEST_SIDE_THRESHOLD;
+};
+
 export const applyConditionalOrientationLock = async () => {
   await initPlatform();
 

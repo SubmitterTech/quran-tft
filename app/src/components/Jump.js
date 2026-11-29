@@ -4,7 +4,7 @@ import languages from '../utils/LanguageCatalog';
 import { getRandom } from '../utils/Generator';
 import { adjustReference, toRoman } from '../utils/Mapper';
 import { isNative, which, triggerActionHaptic } from '../utils/Device';
-import { ColorPicker, FontPicker } from '../utils/Theme';
+import { ColorPicker, FontPicker, FontSizePicker } from '../utils/Theme';
 import Bookmarks from '../utils/Bookmarks';
 import LongPressable from '../hooks/LongPressable';
 import { isTamil, splitTamilGraphemes, stripTamilArticle } from '../utils/Tamil';
@@ -175,6 +175,8 @@ const Jump = React.memo(({
     suraNames,
     onChangeFont,
     font,
+    onChangeReadingSize,
+    readingSizeOffset = 0,
     onChangeColor,
     colors,
     theme,
@@ -941,7 +943,8 @@ const Jump = React.memo(({
                         transform: 'translateX(max(calc(var(--app-safe-left) - (50vw - 50%)), min(0px, calc(50vw - 50% - var(--app-safe-right)))))',
                     }}>
                     <div className={`shadow-[rgba(125,211,252,0.4)_0px_2px_10px_10px] flex flex-col items-center justify-center ${colors[theme]["surface"]["base"]} rounded  w-full `}>
-                        <div className={`w-full pt-2`}>
+                        {/* The theme view takes the height of the search and bookmarks row while it is open. */}
+                        <div className={`w-full pt-2 ${showThemes ? 'hidden' : ''}`}>
                             <div className={`w-full flex space-x-2 px-2`}>
                                 {showBookmarks ?
                                     (
@@ -1065,6 +1068,15 @@ const Jump = React.memo(({
                                                         onChangeFont={onChangeFont} />
                                                 </div>
                                             </div>
+                                        </div>
+                                        <div className="w-full mt-2 h-16">
+                                            <FontSizePicker
+                                                theme={theme}
+                                                colors={colors}
+                                                lang={lang}
+                                                font={font}
+                                                offset={readingSizeOffset}
+                                                onChange={onChangeReadingSize} />
                                         </div>
                                         {showAutoHyphenationOption && (
                                             <div className={`w-full flex items-center mt-2 rounded ${colors[theme]["surface"]["middle"]} px-2 py-1 h-16`}>

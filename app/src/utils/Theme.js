@@ -1,4 +1,7 @@
-import { memo } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { isTamil } from './Tamil';
+import { persistSet } from './Persist';
 
 export const colorThemes = {
     light: {
@@ -515,6 +518,225 @@ export const FontPicker = memo(({ theme, colors, font, onChangeFont, compact = f
                 </div>
             </label>
 
+        </div>
+    );
+});
+
+export const READING_SIZE_STORAGE_KEY = 'qurantft-rs';
+
+// The reading sizes a reader can choose from, as multiples of the size the app has always had.
+// The smallest step keeps the text at 16 px on a phone; the largest is where a phone's line
+// gets down to some thirty characters. Persian text starts out much larger than the others, so
+// its range leans the other way. `normal` is the step every reader starts on.
+const READING_SIZES = {
+    latin: { steps: [0.9, 1, 1.15, 1.3, 1.5], normal: 1 },
+    tamil: { steps: [0.9, 1, 1.1, 1.2, 1.3], normal: 1 },
+    persian: { steps: [0.65, 0.8, 1, 1.1, 1.2], normal: 2 },
+};
+
+// The letter the size control shows, in the script being read; Q for every Latin alphabet.
+const READING_GLYPHS = { fa: 'ق', ta: 'கு', ru: 'Ж', uk: 'Ж', hi: 'क', ja: 'あ', zh: '字' };
+// The two sizes that letter is drawn at. The Tamil letter is wide and hangs deep, so it is drawn
+// a size smaller to weigh the same in its key as the others.
+const READING_GLYPH_SIZES = { ta: ['text-xl', 'text-[2.5rem]'] };
+const DEFAULT_READING_GLYPH_SIZES = ['text-2xl', 'text-5xl'];
+
+const baseLanguage = (lang) => String(lang || '').toLowerCase().split('-')[0];
+
+export const getReadingSizes = (lang) => {
+    if (baseLanguage(lang) === 'fa') {
+        return READING_SIZES.persian;
+    }
+    return isTamil(lang) ? READING_SIZES.tamil : READING_SIZES.latin;
+};
+
+// What is remembered is how many steps the reader moved away from the normal one, so the choice
+// carries over to a language whose steps are different.
+export const readingStepIndex = (lang, offset) => {
+    const { steps, normal } = getReadingSizes(lang);
+    const moved = Number.isFinite(Number(offset)) ? Math.trunc(Number(offset)) : 0;
+    return Math.max(0, Math.min(steps.length - 1, normal + moved));
+};
+
+export const getReadingScale = (lang, offset) => getReadingSizes(lang).steps[readingStepIndex(lang, offset)];
+
+// How much larger than normal the reader's text is: the same choice, but never under 1. The search
+// screen grows by it; its texts are small as they are, so a smaller choice leaves them alone.
+export const getReadingGrowth = (lang, offset) => Math.max(1, getReadingScale(lang, offset));
+
+// The step for a size that came from somewhere else, such as the system's font size: the first
+// one that is not smaller, so a reader who had enlarged the text does not find it shrunk. A size
+// past the last step gets the last step, there being nothing larger to give. The margin is for a
+// size that is a step in all but its last decimals.
+export const readingOffsetAtLeast = (lang, scale) => {
+    const { steps, normal } = getReadingSizes(lang);
+    if (!Number.isFinite(scale)) {
+        return 0;
+    }
+    const fitting = steps.findIndex((step) => step >= scale - 0.03);
+    return (fitting === -1 ? steps.length - 1 : fitting) - normal;
+};
+
+// Which of the three step tables a language reads in. Text shown in another script than the
+// reader's own takes that script's steps (index.css, rl-as-*).
+export const readingScript = (lang) => {
+    if (baseLanguage(lang) === 'fa') {
+        return 'fa';
+    }
+    return isTamil(lang) ? 'ta' : 'latin';
+};
+
+// On Android the system's font size used to enlarge everything in the web view, and the readers
+// who rely on it are the least likely to go looking for the size control. The web view no longer
+// follows the system (MainActivity), so the size the reader had there is kept here, once, before
+// the first screen is drawn. Nothing is kept on other platforms, or once the reader has a size of
+// their own.
+export const SYSTEM_TEXT_SCALE_STORAGE_KEY = 'qurantft-sts';
+
+export const primeSystemTextScale = async () => {
+    if (Capacitor.getPlatform() !== 'android') {
+        return;
+    }
+    if (localStorage.getItem(READING_SIZE_STORAGE_KEY) !== null || localStorage.getItem(SYSTEM_TEXT_SCALE_STORAGE_KEY) !== null) {
+        return;
+    }
+    try {
+        const { TextZoom } = await import('@capacitor/text-zoom');
+        const { value } = await TextZoom.getPreferred();
+        const scale = Number(value);
+        if (Number.isFinite(scale) && scale > 0) {
+            persistSet(SYSTEM_TEXT_SCALE_STORAGE_KEY, String(scale));
+        }
+    } catch (_error) {
+        // Without an answer the reader starts at the normal size.
+    }
+};
+
+// Where a reader who has not used the size control starts: at the step for the system font size
+// kept above, read in the steps of the language on screen, and at the normal step otherwise.
+export const startingReadingOffset = (lang, systemScale) => (
+    Number.isFinite(systemScale) && systemScale > 0 ? readingOffsetAtLeast(lang, systemScale) : 0
+);
+
+// Where the steps of the size control stand, and the least room left under a letter, in px from
+// the bottom of the row.
+const STEP_FOOT = 12;
+const LETTER_MARGIN = 8;
+
+export const FontSizePicker = memo(({ theme, colors, lang, font, offset, onChange }) => {
+    const { steps, normal } = getReadingSizes(lang);
+    const index = readingStepIndex(lang, offset);
+    const glyph = READING_GLYPHS[baseLanguage(lang)] || 'Q';
+    const [smallSize, largeSize] = READING_GLYPH_SIZES[baseLanguage(lang)] || DEFAULT_READING_GLYPH_SIZES;
+    const choose = (next) => {
+        const step = Math.max(0, Math.min(steps.length - 1, next));
+        if (step !== index) {
+            onChange(step - normal);
+        }
+    };
+    // The two letters are keys like the ones of the Jump menu, in one colour at every step.
+    const keyClassName = `flex h-full w-16 flex-none items-end justify-center rounded ${colors[theme]["surface"]["top"]} ${colors[theme]["text"]["top"]}`;
+    // Both letters stand on one line, the foot of the steps. A letter that hangs far below its
+    // line (ق, கு, a serif Q) lifts that line instead, so that what hangs stays inside the key.
+    const largeLetterRef = useRef(null);
+    const [letterLine, setLetterLine] = useState(STEP_FOOT);
+    useLayoutEffect(() => {
+        let live = true;
+        const measure = () => {
+            const node = largeLetterRef.current;
+            if (!live || !node) {
+                return;
+            }
+            try {
+                const style = window.getComputedStyle(node);
+                const context = document.createElement('canvas').getContext('2d');
+                context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+                const below = context.measureText(glyph).actualBoundingBoxDescent;
+                if (Number.isFinite(below)) {
+                    setLetterLine(Math.max(STEP_FOOT, Math.ceil(below) + LETTER_MARGIN));
+                }
+            } catch (_error) {
+                // Without a canvas the letters stay on the foot of the steps.
+            }
+        };
+        measure();
+        document.fonts?.ready?.then(measure);
+        // The font can also change without any of these values changing, as when the app takes
+        // up another language's family a moment after the letter changed. The letter's line is
+        // as wide as the letter, so it tells.
+        const line = largeLetterRef.current?.parentElement;
+        const watcher = line && typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+        watcher?.observe(line);
+        return () => {
+            live = false;
+            watcher?.disconnect();
+        };
+    }, [glyph, largeSize, font]);
+    // A line without height whose only fixed point is its baseline: the empty box marks it, so
+    // the bottom of the line is the baseline whatever the font, and the key's padding places it.
+    const letter = (sizeClassName, ref = null) => (
+        <span className="block whitespace-nowrap leading-[0]">
+            <span aria-hidden="true" className="inline-block h-0 w-0 align-baseline" />
+            <span ref={ref} className={`${sizeClassName} leading-[0]`}>{glyph}</span>
+        </span>
+    );
+    // The steps are one choice among several: the arrow keys move it and the focus goes with it,
+    // as in any radio group.
+    const onStepKeyDown = (event) => {
+        const last = steps.length - 1;
+        const target = { ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1, Home: 0, End: last }[event.key];
+        // With a modifier the same keys belong to the browser (back, forward, word jumps).
+        if (target === undefined || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+        event.preventDefault();
+        const next = Math.max(0, Math.min(last, target));
+        choose(next);
+        event.currentTarget.children[next]?.focus();
+    };
+
+    return (
+        <div dir="ltr" className="flex h-full w-full items-stretch space-x-2">
+            <button
+                type="button"
+                aria-label="Smaller text"
+                aria-disabled={index === 0}
+                onClick={() => choose(index - 1)}
+                style={{ paddingBottom: `${letterLine}px` }}
+                className={keyClassName}>
+                {letter(smallSize)}
+            </button>
+            <div
+                role="radiogroup"
+                aria-label="Text size"
+                onKeyDown={onStepKeyDown}
+                className={`flex h-full min-w-0 flex-1 items-end rounded px-1 ${colors[theme]["surface"]["middle"]}`}>
+                {steps.map((step, stepIndex) => (
+                    <button
+                        key={step}
+                        type="button"
+                        role="radio"
+                        aria-checked={stepIndex === index}
+                        tabIndex={stepIndex === index ? 0 : -1}
+                        aria-label={`${Math.round(step * 100)}%`}
+                        onClick={() => choose(stepIndex)}
+                        style={{ paddingBottom: `${STEP_FOOT}px` }}
+                        className="flex h-full flex-1 items-end px-[3px]">
+                        <span
+                            className={`block w-full rounded ${stepIndex <= index ? colors[theme]["accent"]["fill"] : colors[theme]["surface"]["bottom"]}`}
+                            style={{ height: `${12 + stepIndex * 6}px` }} />
+                    </button>
+                ))}
+            </div>
+            <button
+                type="button"
+                aria-label="Larger text"
+                aria-disabled={index === steps.length - 1}
+                onClick={() => choose(index + 1)}
+                style={{ paddingBottom: `${letterLine}px` }}
+                className={keyClassName}>
+                {letter(largeSize, largeLetterRef)}
+            </button>
         </div>
     );
 });
