@@ -28,6 +28,22 @@
   padding-right: var(--app-safe-right);
 }
 
+/*
+  In the apps no scroll bar is drawn anywhere, and none takes room: a page is moved by the finger,
+  and the thin bar that iOS shows meanwhile is not wanted (utils/Device marks the page with
+  data-native on iOS and Android). On the web the browser's own bars stay as they are.
+  Both forms are needed: Android's web view and older iOS do not know scrollbar-width.
+*/
+html[data-native],
+html[data-native] * {
+  scrollbar-width: none;
+}
+
+html[data-native]::-webkit-scrollbar,
+html[data-native] *::-webkit-scrollbar {
+  display: none;
+}
+
 html[data-occlusion-band="right"] .app-safe-x {
   padding-right: 0;
 }

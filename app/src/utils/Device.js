@@ -10,6 +10,20 @@ let platform = 'web';
 let initPlatformPromise = null;
 const PHONE_SMALLEST_SIDE_THRESHOLD = 600;
 
+// The stylesheet has rules that hold in the apps alone (no scroll bar is drawn there): the page
+// is told which app it is in, before its first screen is drawn.
+const markNativeApp = () => {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  if (isNativePlatform) {
+    document.documentElement.dataset.native = platform;
+  } else {
+    delete document.documentElement.dataset.native;
+  }
+};
+
 export const initPlatform = async () => {
   if (initPlatformPromise) {
     return initPlatformPromise;
@@ -25,6 +39,7 @@ export const initPlatform = async () => {
       platform = 'web';
       isNativePlatform = false;
     }
+    markNativeApp();
   })();
 
   return initPlatformPromise;
