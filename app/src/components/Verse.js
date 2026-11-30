@@ -3,6 +3,7 @@ import { useSpring, animated } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
 import { supportsUnicodeRegex, supportsLookAhead, triggerActionHaptic } from '../utils/Device';
 import Bookmarks from '../utils/Bookmarks';
+import { renderRich } from '../utils/RichNote';
 import { getSpecializedGodWordMatches } from '../utils/GodWords';
 import { useHoverIntent } from '../hooks/HoverIntent';
 import { LanguageRing, readRingVerse } from '../hooks/LanguageRing';
@@ -99,6 +100,33 @@ export const getStandaloneAllahWordMatches = (text) => {
     });
 };
 
+/*
+    The pencil beside the note icon under a verse. The two drawings are built differently: the
+    note icon fills a square of 16.5 units of the grid, the pencil runs from corner to corner
+    over 19.5. Drawn on the same grid the pencil stands a good sixth taller than the icon and
+    looks the larger of the two. Here it is drawn so that the pair weighs the same to the eye:
+    - its drawing covers 20.5 px where the icon's square covers 19.25 (a thin slanting shape
+      needs a little more than a square to look as large);
+    - its line is as thick as the icon's, 1.75 px;
+    - its outer end is as far from the edge of the box as the icon is from the other edge
+      (10.4 px), though the box keeps more room on the side the scroll bar comes on.
+    The key itself is 28 px square.
+*/
+const NOTE_PENCIL = (() => {
+    const unit = 20.5 / 19.5;                 // px to a unit of the grid
+    const side = 28 / unit;                   // the key, in units
+    const outer = (10.375 - 8) / unit;        // from the drawing's outer end to the key's edge
+    const top = 12 - side / 2;
+    const round = (value) => Math.round(value * 1000) / 1000;
+    return {
+        stroke: round(1.75 / unit),
+        // The outer end is the right one where the pencil stands on the right, and the left one
+        // in a language written from right to left.
+        viewBox: `${round(21.75 + outer - side)} ${round(top)} ${round(side)} ${round(side)}`,
+        viewBoxRtl: `${round(2.25 - outer)} ${round(top)} ${round(side)} ${round(side)}`,
+    };
+})();
+
 const Verse = ({ besmele,
     colors,
     theme,
@@ -126,7 +154,9 @@ const Verse = ({ besmele,
     direction,
     parseReferences,
     startCopyTimer,
-    kvdo
+    kvdo,
+    onEditBookmark,
+    onShowBookmark
 }) => {
     const currentVerseKey = `${suraNumber}:${verseNumber}`;
     const [mode, setMode] = useState((hasAsterisk && path.current[currentVerseKey] === undefined) ? 'light' : 'idle');
@@ -134,6 +164,8 @@ const Verse = ({ besmele,
     const [relatedVerses, setRelatedVerses] = useState([]);
     const lang = localStorage.getItem("lang");
     const [bookmark, setBookmark] = useState(null);
+    // The same note with its formatting, where it has any.
+    const [bookmarkRich, setBookmarkRich] = useState(null);
     const [swipeDistance, setSwipeDistance] = useState(0);
     const swipeActiveRef = useRef(false);
     const hasBesmele = encryptedText.includes(besmele);
@@ -147,9 +179,11 @@ const Verse = ({ besmele,
 
     useEffect(() => {
         setBookmark(Bookmarks.get(currentVerseKey));
+        setBookmarkRich(Bookmarks.entry(currentVerseKey)?.rich || null);
 
         const handleBookmarkChange = (nbm) => {
             setBookmark(nbm ? nbm.value !== null ? nbm.value : nbm.timestamp : null);
+            setBookmarkRich(nbm && typeof nbm.rich === 'string' && nbm.value !== null ? nbm.rich : null);
         };
 
         Bookmarks.subscribe(currentVerseKey, handleBookmarkChange);
@@ -831,13 +865,38 @@ const Verse = ({ besmele,
                     </div>
                     <div className={`w-full flex ${(mode === "reading" && bookmark) ? "p-0.5 mt-2 -mb-1" : "h-0"} `}>
                         <div className={`${(mode === "reading" && bookmark) ? " select-text ease-linear duration-300 " : "h-0 "} w-full transition-all  rounded ${colors[theme]["surface"]["encrypted"]} `} >
-                            <div className={`${(mode === "reading" && bookmark) ? `px-0.5 pt-1 -pb-1 ${direction === "rtl" ? "float-right" : "float-left"}` : "hidden"}`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`${(mode === "reading" && bookmark) ? `w-8 h-7 opacity-50` : "hidden"}`} >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75h1.5m9 0h-9" />
-                                </svg>
-                            </div>
-                            <div className={`${(mode === "reading" && bookmark) ? ` p-1 text-start ${colors[theme]["accent"]["on-deep"]} whitespace-pre-wrap max-h-96 overflow-y-auto cursor-auto` : "h-0 "}`} dir={direction} >
-                                {mode === "reading" && (supportsLookAhead() ? parseReferences(Bookmarks.format(typeof bookmark === 'object' ? bookmark === null ? '' : bookmark.value : bookmark), currentVerseKey + '-bookmarknote') : Bookmarks.format(typeof bookmark === 'object' ? bookmark === null ? '' : bookmark.value : bookmark))}
+                            {/* The note and its two keys scroll together. The keys float at the two ends of the
+                                first line, one line tall, so every line below them has the box's whole width;
+                                the side the scroll bar comes on keeps a little room. */}
+                            <div className={`${(mode === "reading" && bookmark) ? `vn pt-1 ${direction === "rtl" ? "pr-1 pl-2" : "pl-1 pr-2"} max-h-96 overflow-y-auto cursor-auto` : "h-0 "}`} dir={direction} >
+                                {mode === "reading" && bookmark && (
+                                    <button
+                                        type="button"
+                                        aria-label={translationApplication?.bookmark || 'Bookmarks'}
+                                        disabled={typeof onShowBookmark !== 'function'}
+                                        onClick={(event) => { event.stopPropagation(); onShowBookmark(currentVerseKey); }}
+                                        className={`vn-key ${direction === "rtl" ? "float-right ml-1.5" : "float-left mr-1.5"}`}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" aria-hidden="true" className="w-8 h-7 opacity-50">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75h1.5m9 0h-9" />
+                                        </svg>
+                                    </button>
+                                )}
+                                {mode === "reading" && bookmark && typeof onEditBookmark === 'function' && (
+                                    <button
+                                        type="button"
+                                        aria-label={translationApplication?.bookmark_edit || 'Edit the note'}
+                                        onClick={(event) => { event.stopPropagation(); onEditBookmark(currentVerseKey); }}
+                                        className={`vn-key ${direction === "rtl" ? "float-left mr-1.5" : "float-right ml-1.5"}`}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox={direction === "rtl" ? NOTE_PENCIL.viewBoxRtl : NOTE_PENCIL.viewBox} strokeWidth={NOTE_PENCIL.stroke} stroke="currentColor" aria-hidden="true" className="w-7 h-7 opacity-50">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                                        </svg>
+                                    </button>
+                                )}
+                                <div className={`${(mode === "reading" && bookmark) ? `vn-text rn pb-1 text-start ${colors[theme]["text"]["on-map-soft"]} whitespace-pre-wrap` : "h-0 "}`}>
+                                    {mode === "reading" && (bookmarkRich
+                                        ? renderRich(bookmarkRich, (piece, key) => (supportsLookAhead() ? parseReferences(piece, `${currentVerseKey}-bookmarknote-${key}`) : piece), `${currentVerseKey}-bookmarknote`)
+                                        : (supportsLookAhead() ? parseReferences(Bookmarks.format(typeof bookmark === 'object' ? bookmark === null ? '' : bookmark.value : bookmark), currentVerseKey + '-bookmarknote') : Bookmarks.format(typeof bookmark === 'object' ? bookmark === null ? '' : bookmark.value : bookmark)))}
+                                </div>
                             </div>
                         </div>
                     </div>

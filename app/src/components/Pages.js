@@ -84,7 +84,9 @@ const Pages = React.memo(({
     referenceToRestore,
     autoHyphenation = true,
     onEndOverscrollNext,
-    onOverscrollProgressChange
+    onOverscrollProgressChange,
+    onEditBookmark,
+    onShowBookmark
 }) => {
     const lang = localStorage.getItem("lang");
     const normalizedLang = String(lang || '').toLowerCase();
@@ -1126,6 +1128,8 @@ const Pages = React.memo(({
                                     direction={direction}
                                     parseReferences={parseReferences}
                                     startCopyTimer={startCopyTimer}
+                                    onEditBookmark={onEditBookmark}
+                                    onShowBookmark={onShowBookmark}
                                     kvdo={(kvdoPerVerse && (parseInt(selectedSura) === parseInt(suraNumber) && parseInt(selectedVerse) === parseInt(verseNumber)))}
                                 />
                             </div>

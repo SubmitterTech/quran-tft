@@ -572,6 +572,266 @@ code {
     padding-left: 0;
     padding-right: calc(1rem * var(--find-scale, 1) + 0.5rem);
   }
+
+  /*
+    The bookmarks screen. Its root carries the search screen's class (find) and with it that
+    screen's scale: the reader's choice, never under 1, and the large screen's step from 840 px.
+    Its search box, the keys beside it and its menus are the search screen's own (fd-input,
+    fd-ref, fd-option); the texts of the list are the sizes the bookmarks had inside the menu.
+  */
+  .mk {
+    font-size: calc(var(--mk-fs) * var(--find-scale, 1));
+    line-height: calc(var(--mk-lh) * var(--find-scale, 1));
+  }
+
+  .reading-enlarged .mk {
+    overflow-wrap: break-word;
+  }
+
+  .mk-note,
+  .mk-key {
+    --mk-fs: 1.125rem;
+    --mk-lh: 1.75rem;
+  }
+
+  .mk-date,
+  .mk-hint {
+    --mk-fs: 0.75rem;
+    --mk-lh: 1rem;
+  }
+
+  .mk-label {
+    --mk-fs: 0.875rem;
+    --mk-lh: 1.25rem;
+  }
+
+  .mk-head {
+    --mk-fs: 1rem;
+    --mk-lh: 1.5rem;
+  }
+
+  /* The keys under the gear stand side by side, all as wide as the widest of them. On a phone
+     each is a quarter of the box as it always was, wider as the reader's text is larger or a
+     word asks for it; where the box runs across a wider screen a key keeps a width of its own
+     instead of growing with the box. The row follows the direction of writing by itself. */
+  .mk-pair {
+    --mk-gap: 2rem;
+    --mk-key: calc(25% * var(--reading-growth, 1));
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    -webkit-column-gap: var(--mk-gap);
+    column-gap: var(--mk-gap);
+    min-width: calc(var(--mk-key) * var(--mk-keys, 2) + var(--mk-gap) * (var(--mk-keys, 2) - 1));
+  }
+
+  @media (min-width: 768px) {
+    .mk-pair {
+      --mk-gap: 2.5rem;
+      --mk-key: calc(8rem * var(--find-scale, 1));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .mk-pair {
+      --mk-gap: 3rem;
+    }
+  }
+
+  /* The line of help under them: a short measure, its lines of even length where the engine
+     can balance them. */
+  .mk-help {
+    max-width: calc(22rem * var(--find-scale, 1));
+    text-wrap: balance;
+  }
+
+  /* The column of the verse number, with the key that opens the editor under it. The number
+     is as wide as it was in the list this screen replaces (some 73 px on a phone, where six
+     rem shrank beside a field that asked for the whole row): the longest verse number with
+     its room on both sides, and no more. */
+  .mk-side {
+    width: calc(4.6rem * var(--find-scale, 1));
+  }
+
+  /* A note opened in its row is as tall as it is, up to the height the field it replaces had. */
+  .mk-open {
+    max-height: calc(16rem * var(--find-scale, 1));
+  }
+
+  @media (min-width: 768px) {
+    .mk-open {
+      max-height: calc(18rem * var(--find-scale, 1));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .mk-open {
+      max-height: calc(20rem * var(--find-scale, 1));
+    }
+  }
+
+  /* The line under a row, with the row's dates written into the middle of it. */
+  .mk-line {
+    display: flex;
+    align-items: center;
+    margin-top: 0.375rem;
+    white-space: nowrap;
+  }
+
+  .mk-line::before,
+  .mk-line::after {
+    content: '';
+    flex: 1 1 0%;
+    border-top: 1px solid;
+    border-color: inherit;
+  }
+
+  .mk-line > span {
+    padding: 0 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mk-line > span:empty {
+    display: none;
+  }
+
+  /* The pencil before the day a note was changed: it stands where a word would have to be
+     translated, as tall as the letters beside it. The gaps around it are spaces in the text,
+     so they fall on the right side in either direction of writing. */
+  .mk-changed {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+  }
+
+  .mk-tool {
+    width: calc(2.75rem * var(--find-scale, 1));
+    height: calc(2.75rem * var(--find-scale, 1));
+  }
+
+  .mk-icon {
+    width: calc(1.5rem * var(--find-scale, 1));
+    height: calc(1.5rem * var(--find-scale, 1));
+  }
+
+  .mk-gap {
+    width: 1px;
+    height: calc(1.5rem * var(--find-scale, 1));
+    background-color: currentColor;
+    opacity: 0.15;
+  }
+
+  /*
+    A note with formatting, wherever it is read or written. Its paragraphs are lines, as the
+    lines of a plain note are; the highlight is a marker's colour in every theme.
+  */
+  /* A note reads with the spaces it was written with, as it stands in the editor. */
+  .rn p,
+  .rn li {
+    white-space: pre-wrap;
+  }
+
+  .rn ul,
+  .rn ol {
+    padding-left: 1.4em;
+  }
+
+  .rn ul {
+    list-style: disc;
+  }
+
+  .rn ol {
+    list-style: decimal;
+    padding-left: 1.7em;
+  }
+
+  [dir="rtl"] .rn ul,
+  .rn[dir="rtl"] ul {
+    padding-left: 0;
+    padding-right: 1.4em;
+  }
+
+  [dir="rtl"] .rn ol,
+  .rn[dir="rtl"] ol {
+    padding-left: 0;
+    padding-right: 1.7em;
+  }
+
+  .rn mark {
+    background-color: #fbbf24;
+    color: #171717;
+    border-radius: 0.125rem;
+    padding: 0 0.125em;
+  }
+
+  .rn-edit {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
+  }
+
+  /* A highlight as the editing commands write it reads as the one that is kept. */
+  .rn-edit [style*="251, 191, 36"],
+  .rn-edit [style*="#fbbf24"] {
+    color: #171717;
+    border-radius: 0.125rem;
+  }
+
+  /* The hint of an empty note; it takes no room, so the cursor stands where the text will. */
+  .rn-edit[data-empty="true"]::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .rn-edit[dir="rtl"][data-empty="true"]::before {
+    float: right;
+  }
+
+  /*
+    The note under a verse. Its two keys float at the two ends of its first line and are exactly
+    one line of the verse's text tall, so only that line makes room for them and every line
+    below has the whole width of the box.
+  */
+  .vn-key {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--rl-lh, 1.75rem) * var(--reading-scale, 1));
+  }
+
+  /* A finger needs more than the drawn key; the room is taken around it without moving anything. */
+  .vn-key::after {
+    content: "";
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    left: -0.25rem;
+  }
+
+  /*
+    The letters of some scripts are taller than their line (Persian is set so), and the last
+    line then reaches a few pixels below the note. That is not something to scroll to: without
+    this every Persian note, however short, had a scroll bar. An engine that does not know the
+    value leaves the note as it was.
+  */
+  .vn-text {
+    overflow: clip;
+  }
+
+  /* A list never stands beside the keys: its markers would lie under one of them. */
+  .vn-text ul,
+  .vn-text ol {
+    clear: both;
+  }
 }
 
 @keyframes animate-scale {

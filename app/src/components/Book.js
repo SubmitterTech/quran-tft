@@ -8,6 +8,7 @@ import Pages from '../components/Pages';
 import Apps from '../components/Apps';
 import Jump from '../components/Jump';
 import Magnify from '../components/Magnify';
+import Marks from '../components/Marks';
 import Splash from '../components/Splash';
 import Intro from '../components/Intro';
 import Isbn from '../components/Isbn';
@@ -95,6 +96,15 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
     const [action, setAction] = useState(null);
 
     const [isMagnifyOpen, setMagnifyOpen] = useState(incomingSearch);
+    const [isMarksOpen, setMarksOpen] = useState(false);
+    // The verse whose note the bookmarks screen was opened to write, when it was opened from a verse.
+    const [marksEditKey, setMarksEditKey] = useState(null);
+    // The verse whose bookmark the screen was opened to show in its list, from that verse's note.
+    const [marksShowKey, setMarksShowKey] = useState(null);
+    // Where the bookmarks screen was opened from, which is where its back key leads: the menu or a verse.
+    const [marksFrom, setMarksFrom] = useState('menu');
+    // A screen that covers the book and leaves only the menu key of the bar below it.
+    const isScreenOpen = isMagnifyOpen || isMarksOpen;
     const [isMagnifyVisited, setMagnifyVisited] = useState(false);
     const [shouldMagnifyRemembered, setShouldMagnifyRemembered] = useState(false);
     const restoreAppText = useRef(null);
@@ -226,10 +236,10 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
 
     useEffect(() => {
         const pageNumber = parseInt(currentPage, 10);
-        if (pageNumber < 23 || pageNumber > 394 || isMagnifyOpen) {
+        if (pageNumber < 23 || pageNumber > 394 || isScreenOpen) {
             setOverscrollNavProgress(0);
         }
-    }, [currentPage, isMagnifyOpen]);
+    }, [currentPage, isScreenOpen]);
 
     useEffect(() => {
         persistSet("qurantft-rh", JSON.stringify(rememberHistory));
@@ -296,6 +306,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
             setMultiSelect(false);
         }
         setJumpOpen(!isJumpOpen);
+        setMarksOpen(false);
         if (isMagnifyOpen) {
             setMagnifyVisited(true);
             setMagnifyOpen(false);
@@ -866,6 +877,9 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                         window.dispatchEvent(new CustomEvent('navigation:click'));
                         if (isJumpOpen) {
                             setJumpOpen(false);
+                        } else if (isMarksOpen) {
+                            // The screen steps back inside itself first: out of the editor, then out.
+                            window.dispatchEvent(new CustomEvent('marks:back'));
                         } else if (isMagnifyOpen) {
                             handleCloseSearch();
                         } else if (isPrevSettingsOpen) {
@@ -920,7 +934,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                 listenerHandle.remove();
             }
         };
-    }, [backButtonPressedOnce, isJumpOpen, isMagnifyOpen, isPrevSettingsOpen, translationApplication, prevPage, currentPage]);
+    }, [backButtonPressedOnce, isJumpOpen, isMagnifyOpen, isMarksOpen, isPrevSettingsOpen, translationApplication, prevPage, currentPage]);
 
     const handleCopy = async () => {
         const copied = await listCopy(selectedVerseList, quranmap);
@@ -969,6 +983,56 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
         setMagnifyOpen(true);
         setJumpOpen(false);
     }, []);
+
+    const onMarks = useCallback(() => {
+        setMarksEditKey(null);
+        setMarksShowKey(null);
+        setMarksFrom('menu');
+        setMarksOpen(true);
+        setJumpOpen(false);
+    }, []);
+
+    // From the note under a verse: the bookmarks screen opens on that note's editor.
+    const onEditBookmark = useCallback((verseKey) => {
+        setMarksEditKey(verseKey);
+        setMarksShowKey(null);
+        setMarksFrom('verse');
+        setMarksOpen(true);
+        setJumpOpen(false);
+    }, []);
+
+    // From the same note: the screen opens on its list, with that verse's bookmark shown in it.
+    const onShowBookmark = useCallback((verseKey) => {
+        setMarksEditKey(null);
+        setMarksShowKey(verseKey);
+        setMarksFrom('verse');
+        setMarksOpen(true);
+        setJumpOpen(false);
+    }, []);
+
+    // A bookmark or a note the browser's storage did not take: said once, where the reader is.
+    useEffect(() => {
+        const onNotKept = () => {
+            toast.error(translationApplication?.bookmark_notKept || 'This could not be saved: the storage of this browser is full.', { id: 'bookmark-not-kept', duration: 7000 });
+        };
+        window.addEventListener('bookmarks:not-kept', onNotKept);
+        return () => window.removeEventListener('bookmarks:not-kept', onNotKept);
+    }, [translationApplication]);
+
+    const onCloseMarks = useCallback(() => {
+        setMarksOpen(false);
+        setMarksEditKey(null);
+        setMarksShowKey(null);
+    }, []);
+
+    // The screen's own way back: to the menu it was opened from, or to the verse, which is the
+    // book as it was left.
+    const onBackMarks = useCallback(() => {
+        onCloseMarks();
+        if (marksFrom === 'menu') {
+            setJumpOpen(true);
+        }
+    }, [onCloseMarks, marksFrom]);
 
     const stopCopyTimer = useCallback(() => {
         accumulatedCopiesRef.current = {};
@@ -1048,6 +1112,8 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                 autoHyphenation={isAutoHyphenationEnabled}
                 onEndOverscrollNext={stableNextPage}
                 onOverscrollProgressChange={setOverscrollNavProgress}
+                onEditBookmark={onEditBookmark}
+                onShowBookmark={onShowBookmark}
             />;
         }
 
@@ -1157,6 +1223,8 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                 autoHyphenation={isAutoHyphenationEnabled}
                 onEndOverscrollNext={stableNextPage}
                 onOverscrollProgressChange={setOverscrollNavProgress}
+                onEditBookmark={onEditBookmark}
+                onShowBookmark={onShowBookmark}
             />;
         }
 
@@ -1339,8 +1407,8 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                                         onTimerUpdate={direction === 'rtl' ? null : handleTimerUpdate}
                                         onCancel={longPressCancelled}>
                                         <button
-                                            disabled={direction === 'rtl' ? (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isMagnifyOpen) : (isJumpOpen || currentPage === 1 || isMagnifyOpen)}
-                                            className={`w-full h-full ${colors[theme]["text"]["on-deep"]} px-2 ${direction === 'rtl' ? 'ml-1' : 'mr-2'} flex items-center justify-center ${direction === 'rtl' ? (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isMagnifyOpen) ? "opacity-0" : "opacity-100" : (isJumpOpen || currentPage === 1 || isMagnifyOpen) ? "opacity-0" : "opacity-100"}`}>
+                                            disabled={direction === 'rtl' ? (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isScreenOpen) : (isJumpOpen || currentPage === 1 || isScreenOpen)}
+                                            className={`w-full h-full ${colors[theme]["text"]["on-deep"]} px-2 ${direction === 'rtl' ? 'ml-1' : 'mr-2'} flex items-center justify-center ${direction === 'rtl' ? (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isScreenOpen) ? "opacity-0" : "opacity-100" : (isJumpOpen || currentPage === 1 || isScreenOpen) ? "opacity-0" : "opacity-100"}`}>
                                             <div className="relative flex items-center justify-center">
                                                 {renderNextProgressRing(nextProgressSide === 'left')}
                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`relative z-20 w-7 h-7 lg:w-12 lg:h-12`}>
@@ -1372,7 +1440,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                                         </svg>)
                                 }
                             </div>
-                            {!isMagnifyOpen &&
+                            {!isScreenOpen &&
                                 (parseInt(currentPage) < 23 ? (
                                     <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12 lg:w-16 `} transition-all duration-200 ease-out `}>
                                         <div
@@ -1481,8 +1549,8 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                                         onTimerUpdate={direction === 'rtl' ? handleTimerUpdate : null}
                                         onCancel={longPressCancelled}>
                                         <button
-                                            disabled={direction === 'rtl' ? (isJumpOpen || currentPage === 1 || isMagnifyOpen) : (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isMagnifyOpen)}
-                                            className={`w-full h-full ${colors[theme]["text"]["on-deep"]} px-2 ${direction === 'rtl' ? 'mr-2' : 'ml-1'} flex items-center justify-center ${direction === 'rtl' ? (isJumpOpen || currentPage === 1 || isMagnifyOpen) ? "opacity-0" : "opacity-100" : (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isMagnifyOpen) ? "opacity-0" : "opacity-100"} `}>
+                                            disabled={direction === 'rtl' ? (isJumpOpen || currentPage === 1 || isScreenOpen) : (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isScreenOpen)}
+                                            className={`w-full h-full ${colors[theme]["text"]["on-deep"]} px-2 ${direction === 'rtl' ? 'mr-2' : 'ml-1'} flex items-center justify-center ${direction === 'rtl' ? (isJumpOpen || currentPage === 1 || isScreenOpen) ? "opacity-0" : "opacity-100" : (isJumpOpen || (selectedApp === 38 && currentPage === 397) || isScreenOpen) ? "opacity-0" : "opacity-100"} `}>
                                             <div className="relative flex items-center justify-center">
                                                 {renderNextProgressRing(nextProgressSide === 'right')}
                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`relative z-20 w-7 h-7 lg:w-12 lg:h-12`}>
@@ -1517,6 +1585,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                     onClose={onCloseJump}
                     onConfirm={onConfirmJump}
                     onMagnify={onMagnify}
+                    onMarks={onMarks}
                     direction={direction}
                     isMagnifyVisited={isMagnifyVisited}
                     isDidYouMeanBuildBusy={isDidYouMeanBuildBusy}
@@ -1543,6 +1612,21 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                     selectedVerseList={selectedVerseList}
                     setSelectedVerseList={setSelectedVerseList}
                     autoHyphenationEnabled={isAutoHyphenationEnabled}
+                />
+            }
+            {isMarksOpen &&
+                <Marks
+                    colors={colors}
+                    theme={theme}
+                    translationApplication={translationApplication}
+                    direction={direction}
+                    lang={lang || 'en'}
+                    quran={translation ? translation : quranData}
+                    onClose={onCloseMarks}
+                    onBack={onBackMarks}
+                    onConfirm={onConfirmJump}
+                    editKey={marksEditKey}
+                    showKey={marksShowKey}
                 />
             }
             {isPrevSettingsOpen &&
