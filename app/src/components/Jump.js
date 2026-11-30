@@ -8,6 +8,7 @@ import { ColorPicker, FontPicker, FontSizePicker } from '../utils/Theme';
 import LongPressable from '../hooks/LongPressable';
 import { isTamil, splitTamilGraphemes, stripTamilArticle } from '../utils/Tamil';
 import { persistSet } from '../utils/Persist';
+import ScreenMotion, { useEasedHeight } from '../utils/ScreenMotion';
 
 const languageDisabilityThreshold = 38;
 
@@ -146,6 +147,8 @@ const Jump = React.memo(({
 
     const [isShufflingSura, setIsShufflingSura] = useState(false);
     const [isShufflingVerse, setIsShufflingVerse] = useState(false);
+    // Each press of the random key is a roll of its own: see where the sura key is drawn.
+    const [rollNumber, setRollNumber] = useState(0);
     const languagePickerValue = isDidYouMeanBuildBusy ? LOADING_LANGUAGE_OPTION_VALUE : lang;
     // On Windows and Linux the browser draws the list of a select itself, with the options' colours
     // over the picker's see-through background; the options carry the menu colours of the theme so
@@ -400,6 +403,7 @@ const Jump = React.memo(({
             verse: nv.toString(),
             page: pageForSuraVerse[ns]?.[nv] || null,
         };
+        setRollNumber((roll) => roll + 1);
         setIsShufflingSura(true);
         setIsShufflingVerse(false);
         setSuraNumber('0');
@@ -491,6 +495,9 @@ const Jump = React.memo(({
     const toggleThemeView = useCallback(() => {
         setShowThemes((prev) => !prev);
     }, []);
+    // The theme view is taller than the keys it stands in for: the card grows and shrinks with it.
+    const viewsRef = useRef(null);
+    useEasedHeight(viewsRef, showThemes ? 'theme' : 'main');
 
     const handleAutoHyphenationChange = useCallback((nextValue) => {
         if (typeof onAutoHyphenationChange === 'function') {
@@ -568,7 +575,7 @@ const Jump = React.memo(({
     return (
         <div className={`w-screen h-full fixed left-0 top-0 inset-0 z-50 outline-none focus:outline-none `} id="jump-screen">
             {/* jump-layout (index.css) places the panel above the language picker. */}
-            <div className={` w-full h-full backdrop-blur-xl jump-layout `}>
+            <div data-screen-veil className={` w-full h-full backdrop-blur-xl jump-layout `}>
                 <div
                     onClick={onClose}
                     className={`absolute inset-0`}>
@@ -619,260 +626,269 @@ const Jump = React.memo(({
                         maxWidth: 'calc(100% - var(--app-safe-left) - var(--app-safe-right))',
                         transform: 'translateX(max(calc(var(--app-safe-left) - (50vw - 50%)), min(0px, calc(50vw - 50% - var(--app-safe-right)))))',
                     }}>
-                    <div className={`shadow-[rgba(125,211,252,0.4)_0px_2px_10px_10px] flex flex-col items-center justify-center ${colors[theme]["surface"]["base"]} rounded  w-full `}>
-                        {/* The theme view takes the height of the search and bookmarks row while it is open. */}
-                        <div className={`w-full pt-2 ${showThemes ? 'hidden' : ''}`}>
-                            <div className={`w-full flex space-x-2 px-2`}>
-                                <div
-                                    onClick={onMagnify}
-                                    dir={direction}
-                                    className={`w-3/4 flex justify-center ${colors[theme]["text"]["top"]} rounded p-2 ${colors[theme]["surface"]["top"]} cursor-pointer`}>
-                                    <button className={`flex justify-center`} >
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-14 h-14`}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                                        </svg>
-                                    </button>
-                                    <div className={`flex items-center ml-3 font-semibold ${colors[theme]["accent"]["top"]} text-xl`}>
-                                        {translationApplication.search}<span className={`${colors[theme]["text"]["top"]}`}>{"..."}</span>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={onMarks}
-                                    className={`flex flex-col w-1/3 items-center justify-between pt-2 rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["top"]}`}>
-                                    <div className={`flex justify-center`}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-11 h-11`}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75h1.5m9 0h-9" />
-                                        </svg>
-                                    </div>
-                                    <div className={`flex ${colors[theme]["text"]["bottom"]} text-sm items-center justify-center pb-2`}>
-                                        {translationApplication?.bookmark}
-                                    </div>
-                                </button>
-                            </div>
-                        </div>
-                        <div className={`w-full`}>
-                            {showThemes ? (
-                                    <div className={`m-2`}>
-                                        <div className={`flex items-center h-full w-full space-x-2 `}>
-                                            <div className={`flex flex-col justify-center ${colors[theme]["surface"]["middle"]} rounded h-full w-full pl-2 py-2`}>
-                                                <div ref={themePickerContainerRef} className="max-h-[177px] md:max-h-[208px] overflow-y-auto overscroll-contain pr-2">
-                                                    <ColorPicker
-                                                        theme={theme}
-                                                        colors={colors}
-                                                        onChangeColor={onChangeColor} />
+                    <div data-screen-body className={`shadow-[rgba(125,211,252,0.4)_0px_2px_10px_10px] flex flex-col items-center justify-center ${colors[theme]["surface"]["base"]} rounded  w-full `}>
+                        {/* The card has two views in one place: its keys and pickers, and the theme view that the theme
+                            key puts over them and takes away again. Each comes and goes as the screens do (ScreenMotion):
+                            the theme view out of its key and back into it, the other view simply there under it. The rules
+                            of jump-views in index.css keep the card as tall as the view that stays. */}
+                        <div ref={viewsRef} className={`jump-views w-full`}>
+                            <ScreenMotion open={!showThemes} under={showThemes} fades cuts>
+                                <div data-jump-view="main" data-screen-veil className={`w-full`}>
+                                    <div className={`w-full pt-2`}>
+                                        <div className={`w-full flex space-x-2 px-2`}>
+                                            <div
+                                                onClick={onMagnify}
+                                                data-origin
+                                                dir={direction}
+                                                className={`w-3/4 flex justify-center ${colors[theme]["text"]["top"]} rounded p-2 ${colors[theme]["surface"]["top"]} cursor-pointer`}>
+                                                <button className={`flex justify-center`} >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-14 h-14`}>
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                                                    </svg>
+                                                </button>
+                                                <div className={`flex items-center ml-3 font-semibold ${colors[theme]["accent"]["top"]} text-xl`}>
+                                                    {translationApplication.search}<span className={`${colors[theme]["text"]["top"]}`}>{"..."}</span>
                                                 </div>
                                             </div>
-                                            <div className={`flex flex-col ${colors[theme]["surface"]["middle"]} rounded h-48 md:h-[216px] w-1/6 p-2`}>
-                                                <div className="h-full flex flex-col justify-end md:pt-2">
-                                                    <FontPicker
-                                                        theme={theme}
-                                                        colors={colors}
-                                                        font={font}
-                                                        compact={true}
-                                                        onChangeFont={onChangeFont} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="w-full mt-2 h-16">
-                                            <FontSizePicker
-                                                theme={theme}
-                                                colors={colors}
-                                                lang={lang}
-                                                font={font}
-                                                offset={readingSizeOffset}
-                                                onChange={onChangeReadingSize} />
-                                        </div>
-                                        {showAutoHyphenationOption && (
-                                            <div className={`w-full flex items-center mt-2 rounded ${colors[theme]["surface"]["middle"]} px-2 py-1 h-16`}>
-                                                <label
-                                                    dir={direction}
-                                                    className={`flex w-full items-center justify-between md:justify-end cursor-pointer md:space-x-3 space-x-1`}>
-                                                    <span className={`${autoHyphenationEnabled ? colors[theme]["text"]["top"] : `${colors[theme]["text"]["bottom"]} brightness-75`}`}>
-                                                        <span className="text-lg md:text-xl lg:text-2xl">
-                                                            {translationApplication?.autoHyphenation || 'Auto Hyphenation'}
-                                                        </span>
-                                                    </span>
-
-                                                    <div>
-                                                        <label className='flex cursor-pointer select-none items-center'>
-                                                            <div className='relative'>
-                                                                <input
-                                                                    type='checkbox'
-                                                                    checked={autoHyphenationEnabled}
-                                                                    onChange={(e) => handleAutoHyphenationChange(e.target.checked)}
-                                                                    className='sr-only'
-                                                                />
-                                                                <div className={`box block h-8 w-14 rounded-full ${autoHyphenationEnabled ? colors[theme]["surface"]["top"] : colors[theme]["surface"]["base"]}`}></div>
-                                                                <div className={`absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full ${autoHyphenationEnabled ? colors[theme]["accent"]["fill"] : colors[theme]["surface"]["bottom"]} transition ${autoHyphenationEnabled ? 'translate-x-full' : ''}`}></div>
-                                                            </div>
-                                                        </label>
-                                                    </div>
-                                                </label>
-                                            </div>
-                                        )}
-                                    </div>
-                                ) :
-                                    (
-                                        <div>
-                                            <div className={` w-full flex space-x-2 mt-2`}>
-                                                <div className={`relative w-full flex justify-end`}>
-                                                    {selectAboveButton &&
-                                                        <div
-                                                            style={{ opacity: ((suraSettingsOpenningProgress * 1.0 / 5) + 0.05) }}
-                                                            className={`z-40 w-1/3 absolute left-0 h-14 flex items-center justify-center ${colors[theme]["text"]["on-deep-soft"]}`}>
-                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-full h-full`}>
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" />
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                                                            </svg>
-                                                        </div>
-                                                    }
-                                                    <div
-                                                        style={isShufflingSura ? { animation: 'animate-scale 0.2s ease-in-out' } : {}}
-                                                        onAnimationEnd={handleRandomSuraAnimationEnd}
-                                                        onClick={handleSuraButtonClick}
-                                                        className={`z-40 ${selectAboveButton ? `w-full absolute flex justify-end` : `w-2/3 absolute`} h-14 `}>
-                                                        <LongPressable
-                                                            onTap={() => { handleSuraSelectClick() }}
-                                                            onLongPress={() => { suraTapPendingRef.current = false; setSuraSettingsOpenningProgress(1) }}
-                                                            onTimerUpdate={handleTimerUpdate}
-                                                            onCancel={longPressCancelled}>
-                                                            <div className={`${selectAboveButton ? `w-2/3 absolute right-0 top-0` : `w-full`} h-full flex justify-center cursor-pointer text-center shadow-md rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]} ${parseInt(suraNumber) !== 0 ? `text-3xl pt-2.5` : `text-2xl pt-3.5`}`}>
-                                                                {parseInt(suraNumber) !== 0 ? suraNumber : translationApplication?.sura}
-                                                            </div>
-                                                            {parseInt(suraNumber) !== 0 && <div className={`text-xs absolute bottom-0.5 right-1 ${colors[theme]["text"]["bottom"]} brightness-75 z-50`}>{translationApplication?.sura}</div>}
-
-                                                        </LongPressable>
-                                                    </div>
-                                                    <select
-                                                        ref={suraSelectRef}
-                                                        id="sura"
-                                                        name="sura"
-                                                        dir={isMobile ? `ltr` : direction}
-                                                        onChange={handleSuraChange}
-                                                        value={suraNumber}
-                                                        className={`${selectAboveButton ? `z-50 ` : `z-30`} w-2/3 inset-0 opacity-0 text-3xl p-3 rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]} focus:ring-2 focus:outline-none focus:ring-sky-500  `}>
-                                                        <option key="0" value="0" disabled>
-                                                            {(() => {
-                                                                if (order === 'alphabetical') {
-                                                                    return translationApplication?.sura + ` (${translationApplication?.tsoa})`;
-                                                                } else if (order === 'chronological') {
-                                                                    return translationApplication?.sura + ` (${translationApplication?.tsoc})`;
-                                                                } else {
-                                                                    return translationApplication?.sura;
-                                                                }
-                                                            })()}
-                                                        </option>
-                                                        {getSortedEntries().map(([sura, sname]) => {
-                                                            const displayText =
-                                                                order === "alphabetical"
-                                                                    ? buildAlphabeticalDisplayText(sura, sname)
-                                                                    : order === "chronological"
-                                                                        ? buildChronologicalDisplayText(sura, sname)
-                                                                        : buildNormalDisplayText(sura, sname);
-                                                            return (
-                                                                <option key={sura} value={sura}>
-                                                                    {displayText}
-                                                                </option>
-                                                            );
-                                                        })}
-                                                    </select>
-                                                </div>
-                                                <div className={`relative w-1/3 flex items-center justify-center cursor-pointer ${colors[theme]["text"]["on-deep"]}`} onClick={shuffleSuraVerse} >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-11 h-11 p-0.5`}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+                                            <button
+                                                onClick={onMarks}
+                                                className={`flex flex-col w-1/3 items-center justify-between pt-2 rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["top"]}`}>
+                                                <div className={`flex justify-center`}>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-11 h-11`}>
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75h1.5m9 0h-9" />
                                                     </svg>
                                                 </div>
-                                                <div className={`relative w-full flex justify-start`}>
+                                                <div className={`flex ${colors[theme]["text"]["bottom"]} text-sm items-center justify-center pb-2`}>
+                                                    {translationApplication?.bookmark}
+                                                </div>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className={` w-full flex space-x-2 mt-2`}>
+                                            <div className={`relative w-full flex justify-end`}>
+                                                {selectAboveButton &&
                                                     <div
-                                                        style={isShufflingVerse ? { animation: 'animate-scale 0.2s ease-in-out' } : {}}
-                                                        onAnimationEnd={handleRandomVerseAnimationEnd}
-                                                        className={` w-2/3 h-14 absolute shadow-md rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]}`}
-                                                        onClick={() => document.getElementById('verse').click()}>
-                                                        <div className={`w-full h-full flex justify-center cursor-pointer text-center ${parseInt(suraNumber) !== 0 ? `text-3xl pt-2.5` : `text-2xl pt-3.5`}`}>
-                                                            {parseInt(verseNumber) !== 0 ? verseNumber : translationApplication?.verse}
-                                                        </div>
-                                                        {parseInt(verseNumber) !== 0 && <div className={`text-xs absolute bottom-0.5 left-1 ${colors[theme]["text"]["bottom"]} brightness-75`}>{translationApplication?.verse}</div>}
+                                                        style={{ opacity: ((suraSettingsOpenningProgress * 1.0 / 5) + 0.05) }}
+                                                        className={`z-40 w-1/3 absolute left-0 h-14 flex items-center justify-center ${colors[theme]["text"]["on-deep-soft"]}`}>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-full h-full`}>
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" />
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                                        </svg>
                                                     </div>
-                                                    <select
-                                                        id="verse"
-                                                        name="verse"
-                                                        dir={isMobile ? `ltr` : direction}
-                                                        onChange={handleVerseChange}
-                                                        value={verseNumber}
-                                                        className={` inset-0 opacity-0 text-3xl w-3/4 p-3 rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]} focus:ring-2 focus:outline-none focus:ring-sky-500`}>
-                                                        <option key="0" value="0" disabled>{translationApplication?.verse}</option>
-                                                        {suraNumber && versesInSuras[suraNumber] && versesInSuras[suraNumber].map(([verse, iftitle]) => {
-                                                            const line = direction === 'rtl' ? (isMobile ? ((iftitle ? iftitle + `\t` : ``) + verse) : (verse + (iftitle ? `\t` + iftitle : ``))) : (verse + (iftitle ? `\t` + iftitle : ``));
-                                                            return (
-                                                                <option key={verse} value={verse}>{line}</option>
-                                                            )
-                                                        })}
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div className={`w-full p-2 ${colors[theme]["text"]["on-deep"]} flex-1 `}>
+                                                }
+                                                {/* Drawn anew at every roll. Pressed again while the key is still moving, the
+                                                    random key would otherwise start nothing: the movement that was on its
+                                                    way would end and show the new numbers as if it had been theirs. */}
                                                 <div
-                                                    dir={direction}
-                                                    className={`w-full p-1`}>
-                                                    <div className={`flex w-full ${colors?.[theme]?.["text"]?.["on-deep"] || ''} mb-1 text-sm justify-center items-center opacity-50`}>
-                                                        {translationApplication?.page ?? ''} {selectedPage != null ? calculateOriginalPage(selectedPage) : ''}
-                                                    </div>
-                                                    {Array.isArray(pageTitles?.[selectedPage]) &&
-                                                        pageTitles?.[selectedPage] && pageTitles[selectedPage].map((title, index) => {
-                                                            // Use a regex to match the three groups: name, Latin pronunciation, and page info
-                                                            const titleRegex = /^(.*?)\s+\((.*?)\)\s+(.*)$/;
-                                                            const match = title.match(titleRegex);
+                                                    key={`roll-${rollNumber}`}
+                                                    style={isShufflingSura ? { animation: 'animate-scale 0.2s ease-in-out' } : {}}
+                                                    onAnimationEnd={handleRandomSuraAnimationEnd}
+                                                    onClick={handleSuraButtonClick}
+                                                    className={`z-40 ${selectAboveButton ? `w-full absolute flex justify-end` : `w-2/3 absolute`} h-14 `}>
+                                                    <LongPressable
+                                                        onTap={() => { handleSuraSelectClick() }}
+                                                        onLongPress={() => { suraTapPendingRef.current = false; setSuraSettingsOpenningProgress(1) }}
+                                                        onTimerUpdate={handleTimerUpdate}
+                                                        onCancel={longPressCancelled}>
+                                                        <div className={`${selectAboveButton ? `w-2/3 absolute right-0 top-0` : `w-full`} h-full flex justify-center cursor-pointer text-center shadow-md rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]} ${parseInt(suraNumber) !== 0 ? `text-3xl pt-2.5` : `text-2xl pt-3.5`}`}>
+                                                            {parseInt(suraNumber) !== 0 ? suraNumber : translationApplication?.sura}
+                                                        </div>
+                                                        {parseInt(suraNumber) !== 0 && <div className={`text-xs absolute bottom-0.5 right-1 ${colors[theme]["text"]["bottom"]} brightness-75 z-50`}>{translationApplication?.sura}</div>}
 
-                                                            // If the title matches the expected format, render the groups
-                                                            if (match) {
-                                                                const pageNum = parseInt(match[3]?.split(':')?.[0] ?? '', 10);
-                                                                const suraNum = parseInt(suraNumber ?? '', 10);
-
-                                                                const isMatchSelectedSura =
-                                                                    Array.isArray(pageTitles[selectedPage]) &&
-                                                                    pageTitles[selectedPage].length > 1 &&
-                                                                    !isNaN(pageNum) &&
-                                                                    !isNaN(suraNum) &&
-                                                                    pageNum === suraNum;
-                                                                return (
-                                                                    <div key={index} className="flex justify-between w-full mt-1">
-                                                                        <div className="w-full flex justify-between mr-0.5">
-                                                                            <span className={`${direction === 'rtl' ? "text-right" : "text-left"} font-bold justify-self-center text-sky-500`}>{match[1]}</span>
-                                                                            <span className={`${direction === 'rtl' ? 'text-left' : 'text-right'} text-nowrap ${isMatchSelectedSura ? (colors?.[theme]?.["accent"]?.["top"] || '') : ''}`}>{`(${match[2]})`}</span>
-                                                                        </div>
-                                                                        <span className={`${direction === 'rtl' ? "text-left" : "text-right"} w-5/12 text-nowrap`}>{adjustReference(match[3])}</span>
-                                                                    </div>
-                                                                );
-                                                            } else {
-                                                                // If the title doesn't match the expected format, split and render
-                                                                const lastSpaceIndex = title.lastIndexOf(" ");
-                                                                const namePart = title.substring(0, lastSpaceIndex);
-                                                                const pageInfoPart = title.substring(lastSpaceIndex + 1);
-
-                                                                const pageNum2 = parseInt(pageInfoPart.split(':')[0] ?? '', 10);
-                                                                const suraNum2 = parseInt(suraNumber ?? '', 10);
-
-                                                                const isSingleMatchSelectedSura =
-                                                                    Array.isArray(pageTitles[selectedPage]) &&
-                                                                    pageTitles[selectedPage].length > 1 &&
-                                                                    !isNaN(pageNum2) &&
-                                                                    !isNaN(suraNum2) &&
-                                                                    pageNum2 === suraNum2;
-
-                                                                return (
-                                                                    <div key={index} className="flex justify-between w-full">
-                                                                        <span className={`${direction === 'rtl' ? 'text-right' : 'text-left'} flex-1 font-bold ${isSingleMatchSelectedSura ? (colors?.[theme]?.["accent"]?.["top"] || '') : 'text-sky-500'}`}>{namePart}</span>
-                                                                        <span className={`${direction === 'rtl' ? "text-left" : "text-right"} flex-1`}>{adjustReference(pageInfoPart)}</span>
-                                                                    </div>
-                                                                );
-                                                            }
-                                                        })
-                                                    }
+                                                    </LongPressable>
                                                 </div>
+                                                <select
+                                                    ref={suraSelectRef}
+                                                    id="sura"
+                                                    name="sura"
+                                                    dir={isMobile ? `ltr` : direction}
+                                                    onChange={handleSuraChange}
+                                                    value={suraNumber}
+                                                    className={`${selectAboveButton ? `z-50 ` : `z-30`} w-2/3 inset-0 opacity-0 text-3xl p-3 rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]} focus:ring-2 focus:outline-none focus:ring-sky-500  `}>
+                                                    <option key="0" value="0" disabled>
+                                                        {(() => {
+                                                            if (order === 'alphabetical') {
+                                                                return translationApplication?.sura + ` (${translationApplication?.tsoa})`;
+                                                            } else if (order === 'chronological') {
+                                                                return translationApplication?.sura + ` (${translationApplication?.tsoc})`;
+                                                            } else {
+                                                                return translationApplication?.sura;
+                                                            }
+                                                        })()}
+                                                    </option>
+                                                    {getSortedEntries().map(([sura, sname]) => {
+                                                        const displayText =
+                                                            order === "alphabetical"
+                                                                ? buildAlphabeticalDisplayText(sura, sname)
+                                                                : order === "chronological"
+                                                                    ? buildChronologicalDisplayText(sura, sname)
+                                                                    : buildNormalDisplayText(sura, sname);
+                                                        return (
+                                                            <option key={sura} value={sura}>
+                                                                {displayText}
+                                                            </option>
+                                                        );
+                                                    })}
+                                                </select>
+                                            </div>
+                                            <div className={`relative w-1/3 flex items-center justify-center cursor-pointer ${colors[theme]["text"]["on-deep"]}`} onClick={shuffleSuraVerse} >
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-11 h-11 p-0.5`}>
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+                                                </svg>
+                                            </div>
+                                            <div className={`relative w-full flex justify-start`}>
+                                                <div
+                                                    style={isShufflingVerse ? { animation: 'animate-scale 0.2s ease-in-out' } : {}}
+                                                    onAnimationEnd={handleRandomVerseAnimationEnd}
+                                                    className={` w-2/3 h-14 absolute shadow-md rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]}`}
+                                                    onClick={() => document.getElementById('verse').click()}>
+                                                    <div className={`w-full h-full flex justify-center cursor-pointer text-center ${parseInt(suraNumber) !== 0 ? `text-3xl pt-2.5` : `text-2xl pt-3.5`}`}>
+                                                        {parseInt(verseNumber) !== 0 ? verseNumber : translationApplication?.verse}
+                                                    </div>
+                                                    {parseInt(verseNumber) !== 0 && <div className={`text-xs absolute bottom-0.5 left-1 ${colors[theme]["text"]["bottom"]} brightness-75`}>{translationApplication?.verse}</div>}
+                                                </div>
+                                                <select
+                                                    id="verse"
+                                                    name="verse"
+                                                    dir={isMobile ? `ltr` : direction}
+                                                    onChange={handleVerseChange}
+                                                    value={verseNumber}
+                                                    className={` inset-0 opacity-0 text-3xl w-3/4 p-3 rounded ${colors[theme]["text"]["top"]} ${colors[theme]["surface"]["middle"]} focus:ring-2 focus:outline-none focus:ring-sky-500`}>
+                                                    <option key="0" value="0" disabled>{translationApplication?.verse}</option>
+                                                    {suraNumber && versesInSuras[suraNumber] && versesInSuras[suraNumber].map(([verse, iftitle]) => {
+                                                        const line = direction === 'rtl' ? (isMobile ? ((iftitle ? iftitle + `\t` : ``) + verse) : (verse + (iftitle ? `\t` + iftitle : ``))) : (verse + (iftitle ? `\t` + iftitle : ``));
+                                                        return (
+                                                            <option key={verse} value={verse}>{line}</option>
+                                                        )
+                                                    })}
+                                                </select>
                                             </div>
                                         </div>
-                                    )
-                            }
+                                        <div className={`w-full p-2 ${colors[theme]["text"]["on-deep"]} flex-1 `}>
+                                            <div
+                                                dir={direction}
+                                                className={`w-full p-1`}>
+                                                <div className={`flex w-full ${colors?.[theme]?.["text"]?.["on-deep"] || ''} mb-1 text-sm justify-center items-center opacity-50`}>
+                                                    {translationApplication?.page ?? ''} {selectedPage != null ? calculateOriginalPage(selectedPage) : ''}
+                                                </div>
+                                                {Array.isArray(pageTitles?.[selectedPage]) &&
+                                                    pageTitles?.[selectedPage] && pageTitles[selectedPage].map((title, index) => {
+                                                        // Use a regex to match the three groups: name, Latin pronunciation, and page info
+                                                        const titleRegex = /^(.*?)\s+\((.*?)\)\s+(.*)$/;
+                                                        const match = title.match(titleRegex);
+
+                                                        // If the title matches the expected format, render the groups
+                                                        if (match) {
+                                                            const pageNum = parseInt(match[3]?.split(':')?.[0] ?? '', 10);
+                                                            const suraNum = parseInt(suraNumber ?? '', 10);
+
+                                                            const isMatchSelectedSura =
+                                                                Array.isArray(pageTitles[selectedPage]) &&
+                                                                pageTitles[selectedPage].length > 1 &&
+                                                                !isNaN(pageNum) &&
+                                                                !isNaN(suraNum) &&
+                                                                pageNum === suraNum;
+                                                            return (
+                                                                <div key={index} className="flex justify-between w-full mt-1">
+                                                                    <div className="w-full flex justify-between mr-0.5">
+                                                                        <span className={`${direction === 'rtl' ? "text-right" : "text-left"} font-bold justify-self-center text-sky-500`}>{match[1]}</span>
+                                                                        <span className={`${direction === 'rtl' ? 'text-left' : 'text-right'} text-nowrap ${isMatchSelectedSura ? (colors?.[theme]?.["accent"]?.["top"] || '') : ''}`}>{`(${match[2]})`}</span>
+                                                                    </div>
+                                                                    <span className={`${direction === 'rtl' ? "text-left" : "text-right"} w-5/12 text-nowrap`}>{adjustReference(match[3])}</span>
+                                                                </div>
+                                                            );
+                                                        } else {
+                                                            // If the title doesn't match the expected format, split and render
+                                                            const lastSpaceIndex = title.lastIndexOf(" ");
+                                                            const namePart = title.substring(0, lastSpaceIndex);
+                                                            const pageInfoPart = title.substring(lastSpaceIndex + 1);
+
+                                                            const pageNum2 = parseInt(pageInfoPart.split(':')[0] ?? '', 10);
+                                                            const suraNum2 = parseInt(suraNumber ?? '', 10);
+
+                                                            const isSingleMatchSelectedSura =
+                                                                Array.isArray(pageTitles[selectedPage]) &&
+                                                                pageTitles[selectedPage].length > 1 &&
+                                                                !isNaN(pageNum2) &&
+                                                                !isNaN(suraNum2) &&
+                                                                pageNum2 === suraNum2;
+
+                                                            return (
+                                                                <div key={index} className="flex justify-between w-full">
+                                                                    <span className={`${direction === 'rtl' ? 'text-right' : 'text-left'} flex-1 font-bold ${isSingleMatchSelectedSura ? (colors?.[theme]?.["accent"]?.["top"] || '') : 'text-sky-500'}`}>{namePart}</span>
+                                                                    <span className={`${direction === 'rtl' ? "text-left" : "text-right"} flex-1`}>{adjustReference(pageInfoPart)}</span>
+                                                                </div>
+                                                            );
+                                                        }
+                                                    })
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ScreenMotion>
+                            <ScreenMotion open={showThemes} cuts>
+                                <div data-jump-view="theme" data-screen-body className={`m-2`}>
+                                    <div className={`flex items-center h-full w-full space-x-2 `}>
+                                        <div className={`flex flex-col justify-center ${colors[theme]["surface"]["middle"]} rounded h-full w-full pl-2 py-2`}>
+                                            <div ref={themePickerContainerRef} className="max-h-[177px] md:max-h-[208px] overflow-y-auto overscroll-contain pr-2">
+                                                <ColorPicker
+                                                    theme={theme}
+                                                    colors={colors}
+                                                    onChangeColor={onChangeColor} />
+                                            </div>
+                                        </div>
+                                        <div className={`flex flex-col ${colors[theme]["surface"]["middle"]} rounded h-48 md:h-[216px] w-1/6 p-2`}>
+                                            <div className="h-full flex flex-col justify-end md:pt-2">
+                                                <FontPicker
+                                                    theme={theme}
+                                                    colors={colors}
+                                                    font={font}
+                                                    compact={true}
+                                                    onChangeFont={onChangeFont} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="w-full mt-2 h-16">
+                                        <FontSizePicker
+                                            theme={theme}
+                                            colors={colors}
+                                            lang={lang}
+                                            font={font}
+                                            offset={readingSizeOffset}
+                                            onChange={onChangeReadingSize} />
+                                    </div>
+                                    {showAutoHyphenationOption && (
+                                        <div className={`w-full flex items-center mt-2 rounded ${colors[theme]["surface"]["middle"]} px-2 py-1 h-16`}>
+                                            <label
+                                                dir={direction}
+                                                className={`flex w-full items-center justify-between md:justify-end cursor-pointer md:space-x-3 space-x-1`}>
+                                                <span className={`${autoHyphenationEnabled ? colors[theme]["text"]["top"] : `${colors[theme]["text"]["bottom"]} brightness-75`}`}>
+                                                    <span className="text-lg md:text-xl lg:text-2xl">
+                                                        {translationApplication?.autoHyphenation || 'Auto Hyphenation'}
+                                                    </span>
+                                                </span>
+
+                                                <div>
+                                                    <label className='flex cursor-pointer select-none items-center'>
+                                                        <div className='relative'>
+                                                            <input
+                                                                type='checkbox'
+                                                                checked={autoHyphenationEnabled}
+                                                                onChange={(e) => handleAutoHyphenationChange(e.target.checked)}
+                                                                className='sr-only'
+                                                            />
+                                                            <div className={`box block h-8 w-14 rounded-full ${autoHyphenationEnabled ? colors[theme]["surface"]["top"] : colors[theme]["surface"]["base"]}`}></div>
+                                                            <div className={`absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full ${autoHyphenationEnabled ? colors[theme]["accent"]["fill"] : colors[theme]["surface"]["bottom"]} transition ${autoHyphenationEnabled ? 'translate-x-full' : ''}`}></div>
+                                                        </div>
+                                                    </label>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    )}
+                                </div>
+                            </ScreenMotion>
                         </div>
                         <div className={`flex w-full justify-between ${isTamil(lang) ? 'items-stretch' : 'items-center'} ${colors[theme]["text"]["on-deep"]} space-x-2 px-2 pb-2 `}>
                             <button

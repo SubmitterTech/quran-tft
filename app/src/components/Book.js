@@ -22,6 +22,7 @@ import '../assets/css/Book.css';
 import { persistRemove, persistSet } from '../utils/Persist';
 import { AUTO_HYPHEN_STORAGE_KEY, RETIRED_AUTO_HYPHEN_STORAGE_KEY, readAutoHyphenation } from '../utils/Hyphenation';
 import { BackgroundProgressBar } from '../utils/BackgroundProgress';
+import ScreenMotion from '../utils/ScreenMotion';
 
 const COPY_SESSION_MS = 20000;
 
@@ -1442,7 +1443,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                             </div>
                             {!isScreenOpen &&
                                 (parseInt(currentPage) < 23 ? (
-                                    <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12 lg:w-16 `} transition-all duration-200 ease-out `}>
+                                    <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12 lg:w-16 `} transition-all duration-[190ms] ease-out `}>
                                         <div
                                             className={` absolute -top-1 h-full w-full text-3xl lg:text-4xl ${colors[theme]["text"]["on-deep"]} flex items-center justify-start ${isJumpOpen ? `hidden` : `w-20`}`}
                                             onClick={() => document.getElementById('pageselect').click()}>
@@ -1469,7 +1470,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                                         </select>
                                     </div>
                                 ) : parseInt(currentPage) < 397 ? (
-                                    <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12 lg:w-16`} transition-all duration-200 ease-out `}>
+                                    <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12 lg:w-16`} transition-all duration-[190ms] ease-out `}>
                                         <div
                                             className={` absolute top-0 h-full w-full pt-3.5 lg:pt-4 text-xl lg:text-2xl xl:text-3xl ${colors[theme]["text"]["on-deep"]} flex items-center justify-start ${isJumpOpen ? `hidden` : `w-20`}`}
                                             onClick={() => document.getElementById('pageselect').click()}>
@@ -1498,7 +1499,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                                         </select>
                                     </div>
                                 ) : (
-                                    <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12`} transition-all duration-200 ease-out `}>
+                                    <div className={` relative h-11 lg:h-14 ${isJumpOpen ? `w-0` : `${direction === 'rtl' ? 'mr-2.5' : 'ml-2.5'} w-12`} transition-all duration-[190ms] ease-out `}>
                                         <div
                                             className={` absolute top-0 h-full w-full pt-2.5 lg:pt-3 text-2xl lg:text-3xl xl:text-4xl ${colors[theme]["text"]["on-deep"]} flex items-center justify-start ${isJumpOpen ? `hidden` : `w-20`}`}
                                             onClick={() => document.getElementById('appselect').click()}>
@@ -1569,7 +1570,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                     </div>
                 </div>
             </div>
-            {isJumpOpen &&
+            <ScreenMotion open={isJumpOpen} under={isScreenOpen}>
                 <Jump
                     onChangeReadingSize={onChangeReadingSize}
                     readingSizeOffset={readingSizeOffset}
@@ -1593,8 +1594,8 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                     onAutoHyphenationChange={handleAutoHyphenationChange}
                     showAutoHyphenationOption={isAutoHyphenationToggleVisible}
                 />
-            }
-            {isMagnifyOpen &&
+            </ScreenMotion>
+            <ScreenMotion open={isMagnifyOpen} over={isJumpOpen}>
                 <Magnify
                     colors={colors}
                     theme={theme}
@@ -1613,9 +1614,12 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                     setSelectedVerseList={setSelectedVerseList}
                     autoHyphenationEnabled={isAutoHyphenationEnabled}
                 />
-            }
-            {isMarksOpen &&
+            </ScreenMotion>
+            <ScreenMotion open={isMarksOpen} over={isJumpOpen}>
+                {/* What the screen was opened for is read once, as it is put up. Opened for something
+                    else while it is still leaving, it is put up anew. */}
                 <Marks
+                    key={`${marksFrom}|${marksEditKey || ''}|${marksShowKey || ''}`}
                     colors={colors}
                     theme={theme}
                     translationApplication={translationApplication}
@@ -1628,7 +1632,7 @@ const Book = React.memo(({ incomingSearch = false, incomingAppendix = false, inc
                     editKey={marksEditKey}
                     showKey={marksShowKey}
                 />
-            }
+            </ScreenMotion>
             {isPrevSettingsOpen &&
                 <div className={`w-screen h-full fixed left-0 top-0 inset-0 z-[90] outline-none focus:outline-none`}>
                     <div

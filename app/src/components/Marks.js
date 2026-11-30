@@ -4,6 +4,7 @@ import Bookmarks, { BOOKMARK_ORDERS, matchesEntry, sortEntries } from '../utils/
 import { RichNoteEditor, renderRich, renderRichLine, textToRich } from '../utils/RichNote';
 import { isLargeScreen } from '../utils/Device';
 import { persistSet } from '../utils/Persist';
+import ScreenMotion, { useScreenVisit } from '../utils/ScreenMotion';
 
 const ORDER_STORAGE_KEY = 'qurantft-bmo';
 const LAST_CLICKED_KEY = 'qurantft-lcb';
@@ -251,6 +252,7 @@ const Marks = ({
 
     // The bookmark the reader went to from here is shown again on the way back, and so is the
     // one whose note the screen was opened from.
+    const recallTimer = useRef(null);
     useEffect(() => {
         if (!lastClickedKey) {
             return undefined;
@@ -259,11 +261,11 @@ const Marks = ({
         if (row) {
             row.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        const timer = setTimeout(() => {
+        recallTimer.current = setTimeout(() => {
             setLastClickedKey(null);
             sessionStorage.removeItem(LAST_CLICKED_KEY);
         }, RECALL_MS);
-        return () => clearTimeout(timer);
+        return () => clearTimeout(recallTimer.current);
     }, [lastClickedKey]);
 
     const closeMenus = useCallback(() => {
@@ -283,6 +285,9 @@ const Marks = ({
         if (place) {
             onConfirm(place.page, place.sura, place.verse);
         }
+        // The screen stays up for the moment it takes to leave. What it was still showing again
+        // must not, in that moment, forget the bookmark that is being gone to now.
+        clearTimeout(recallTimer.current);
         sessionStorage.setItem(LAST_CLICKED_KEY, key);
         onClose();
     }, [quran, onConfirm, onClose]);
@@ -362,14 +367,18 @@ const Marks = ({
         setEditingKey(null);
     }, [saveEditing]);
 
-    // The way back out of the editor. Opened from a verse, the way back leads to that verse.
+    // The way back out of the editor. Opened from a verse, the way back leads to that verse,
+    // and the editor stays up to leave with the screen: taken down first, it would uncover the
+    // list for the moment the screen takes to go. It stays a visit from that verse meanwhile,
+    // for the reader who opens the same note again before the screen has gone.
     const finishEditing = useCallback(() => {
-        stopEditing();
         if (directKey.current) {
-            directKey.current = null;
+            saveEditing();
             leave();
+            return;
         }
-    }, [stopEditing, leave]);
+        stopEditing();
+    }, [saveEditing, stopEditing, leave]);
 
     // One step back: out of the editor, then out of an open menu, then out of the screen.
     const stepBack = useCallback(() => {
@@ -391,6 +400,21 @@ const Marks = ({
         baselineRef.current = editorRef.current.read();
         editorRef.current.focus();
     }, [editingKey, wide]);
+
+    // Opened again while it was still leaving, the screen is the same one, never taken down. It
+    // then does what a screen put up anew would have done: it reads the bookmarks again, and
+    // the note that was being written takes the cursor back.
+    const visit = useScreenVisit();
+    const firstVisit = useRef(visit);
+    useEffect(() => {
+        if (visit === firstVisit.current) {
+            return;
+        }
+        refresh();
+        if (editingKeyRef.current && editorRef.current) {
+            editorRef.current.focus();
+        }
+    }, [visit, refresh]);
 
     // A note is not lost when the app is put away, or closed from there, in the middle of it.
     useEffect(() => {
@@ -761,8 +785,9 @@ const Marks = ({
     // would be under the bar at the bottom of the book, which the editor has to cover.
     return (
         <>
-            <div className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="marks-screen" aria-hidden={editingItem && !wide ? true : undefined}>
+            <div data-screen-veil className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="marks-screen" aria-hidden={editingItem && !wide ? true : undefined}>
                 <div
+                    data-screen-body
                     className={`app-safe-x fixed inset-0 flex flex-col outline-none focus:outline-none`}
                     style={liftedForKeyboard ? { top: freeWindow.top, bottom: 'auto', height: freeWindow.height } : undefined}>
                     {/* The search box and the keys beside it are the search screen's own. Where that
@@ -816,8 +841,9 @@ const Marks = ({
                     </div>
                 </div>
                 {(orderOpen || settingsVisible) && <div className="fixed inset-0 z-[145]" onClick={closeMenus} />}
-                {orderOpen && (
-                    <div role="radiogroup" aria-label={text.bookmark_sort || 'Order'} dir={direction} className={menuBox} style={menuPlace}>
+                {/* The two menus grow out of their keys in the bar and go back into them. */}
+                <ScreenMotion open={orderOpen}>{orderOpen && (
+                    <div data-screen-body role="radiogroup" aria-label={text.bookmark_sort || 'Order'} dir={direction} className={menuBox} style={menuPlace}>
                         <div className={`flex flex-col fd fd-option`}>
                             {BOOKMARK_ORDERS.map((each, index) => (
                                 <button
@@ -833,9 +859,9 @@ const Marks = ({
                             ))}
                         </div>
                     </div>
-                )}
-                {settingsVisible && (
-                    <div role="group" aria-label={optionsTitle} className={`${menuFrame} overflow-y-auto`} style={{ ...menuPlace, maxHeight: menuRoom }}>
+                )}</ScreenMotion>
+                <ScreenMotion open={settingsVisible}>{settingsVisible && (
+                    <div data-screen-body role="group" aria-label={optionsTitle} className={`${menuFrame} overflow-y-auto`} style={{ ...menuPlace, maxHeight: menuRoom }}>
                         {/* As tall as what it holds, on one step of sixteen: edge, title, keys, help, edge. */}
                         <div className="p-4 w-full flex flex-col items-center">
                             <div dir={direction} className={`mk mk-head text-center font-semibold ${ink["on-deep"]}`}>
@@ -860,11 +886,19 @@ const Marks = ({
                             </div>
                         </div>
                     </div>
-                )}
+                )}</ScreenMotion>
                 <input type="file" accept="application/json" hidden ref={fileInputRef} />
             </div>
-            {editingItem && !wide && (
-                <div id="marks-editor" className={`find fixed inset-0 z-[230] ${surface["base"]}`}>
+            {/* The editor grows out of the pencil of its row and goes back into it. It is shared with
+                the screen itself: opened from a verse it is up when the screen arrives, and then it
+                comes and goes with the screen, out of that verse's pencil and back into it.
+
+                It is another one for each layout. When the window grows wide the note moves into the
+                pane beside the list, which is the same editor to the code (one ref). This one must then
+                be gone at once, as it was before it had a way of leaving: taken down a moment later, it
+                would take the ref with it, and what is written in the pane would not be kept. */}
+            <ScreenMotion key={wide ? 'beside' : 'over'} open={Boolean(editingItem && !wide)} shared>{editingItem && !wide && (
+                <div id="marks-editor" data-screen-body="cover" className={`find fixed inset-0 z-[230] ${surface["base"]}`}>
                     <div
                         className={`app-safe-x absolute left-0 w-full flex flex-col`}
                         style={freeWindow ? { top: freeWindow.top, height: freeWindow.height } : { top: 0, height: '100%' }}>
@@ -879,7 +913,7 @@ const Marks = ({
                         </div>
                     </div>
                 </div>
-            )}
+            )}</ScreenMotion>
             {importDialog.open && (
                 <div className={`fixed inset-0 z-[240] flex items-center justify-center`}>
                     <div onClick={backupBusy ? undefined : cancelImport} className={`absolute inset-0 backdrop-blur-lg`} />

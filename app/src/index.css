@@ -94,6 +94,43 @@ html[data-occlusion-band="left"] [data-beside-island] {
 }
 
 /*
+  The panel's card has two views in one place: its keys and pickers, and the theme view that the theme key
+  puts over them. One of them is in the flow at a time and gives the card its height. The one that is
+  leaving is taken out of the flow for the moment it takes to go, and the theme view is the one in front,
+  coming and going.
+
+  The card takes a moment to change height (useEasedHeight marks the place with data-easing meanwhile).
+  All that time the theme view stands on the bottom of the place, next to the row of keys under it: the
+  theme key is in that row, so the view that grows out of the key, or goes back into it, moves with the
+  key, also when the theme key is pressed while the card was still on its way to another height. When
+  the same view comes to hold more (a page with more titles), what does not fit yet is cut off at the
+  edge of the place, and comes into sight as the card grows.
+*/
+.jump-views {
+  position: relative;
+}
+
+/* Above the keys it stands in for, and above what is raised inside them (their pickers go up to
+   50). The keys themselves are given no place in the order: the layer that a long press on the sura
+   key puts over the card has to stay under what they raise, as it always was. */
+.jump-views [data-jump-view="theme"] {
+  position: relative;
+  z-index: 60;
+}
+
+.jump-views > [inert] > [data-jump-view],
+.jump-views[data-easing] [data-jump-view="theme"] {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
+.jump-views[data-easing="height"] {
+  overflow: hidden;
+}
+
+/*
   Where a camera island takes a strip of the screen (iPhone Duo), the panel keeps out of that strip and
   stands beside the island. It is then centred in the room between the top safe area and the picker,
   next to the island rather than low on the screen.

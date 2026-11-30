@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { colorThemes } from '../utils/Theme';
 import * as Device from '../utils/Device';
 import Marks from '../components/Marks';
+import Bookmarks from '../utils/Bookmarks';
+import ScreenMotion from '../utils/ScreenMotion';
 
 // The bookmarks screen: one line for each bookmark, a note that opens in its row, the key that
 // leads to the editor, and the order and search of the list. jsdom has no editing commands, so
@@ -434,6 +436,68 @@ describe('opened from a verse', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the editor up on the way back, so that it leaves with the screen and not before it', async () => {
+    await mount({ editKey: '3:18' });
+    await type(host.querySelector('#marks-editor textarea'), 'giderken de görünür');
+    await click(editorBack());
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(stored()['3:18'].value).toBe('giderken de görünür');
+    // The book takes the screen down when it has gone; until then the list is not uncovered.
+    expect(host.querySelector('#marks-editor')).not.toBeNull();
+    expect(host.querySelector('#marks-screen').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('says which of its parts move when it comes and goes', async () => {
+    await mount({ editKey: '3:18' });
+    expect(host.querySelector('#marks-screen').hasAttribute('data-screen-veil')).toBe(true);
+    expect(host.querySelector('#marks-screen > [data-screen-body]')).not.toBeNull();
+    // The editor covers the list, so it is the one that is seen to move.
+    expect(host.querySelector('#marks-editor').getAttribute('data-screen-body')).toBe('cover');
+  });
+
+  it('gives the note the cursor back when the screen is opened again while it was still leaving', async () => {
+    Element.prototype.animate = function animate() {
+      return { playState: 'running', currentTime: 120, playbackRate: 1, effect: { target: this }, reverse() {}, cancel() { this.playState = 'idle'; } };
+    };
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+      localStorage.setItem('bookmarks', JSON.stringify(SEED));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'bookmarks', newValue: JSON.stringify(SEED) }));
+      jest.spyOn(Device, 'isLargeScreen').mockReturnValue(false);
+      window.innerWidth = 375;
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      const screen = (open) => (
+        <ScreenMotion open={open}>
+          <Marks colors={colorThemes} theme="sky" translationApplication={TEXTS} direction="ltr" lang="tr" quran={QURAN} onClose={() => {}} onBack={() => {}} onConfirm={() => {}} editKey="3:18" />
+        </ScreenMotion>
+      );
+      // eslint-disable-next-line testing-library/no-unnecessary-act
+      await act(async () => { root.render(screen(true)); });
+      const field = () => host.querySelector('#marks-editor textarea');
+      expect(document.activeElement).toBe(field());
+      // Left: the screen lets go of the cursor, and stays up for the moment it takes to go.
+      // eslint-disable-next-line testing-library/no-unnecessary-act
+      await act(async () => { root.render(screen(false)); });
+      expect(field()).not.toBeNull();
+      expect(document.activeElement).not.toBe(field());
+      // A note is changed from the book meanwhile, which this screen is not told of, and the same
+      // pencil is tapped again.
+      await act(async () => { Bookmarks.write('12:2', { text: 'bu arada değişti' }); });
+      // eslint-disable-next-line testing-library/no-unnecessary-act
+      await act(async () => { root.render(screen(true)); });
+      expect(document.activeElement).toBe(field());
+      // And it has read the bookmarks again, as a screen put up anew would have.
+      expect(rowOf('12:2').textContent).toContain('bu arada değişti');
+      await act(async () => { jest.advanceTimersByTime(600); });
+      expect(document.activeElement).toBe(field());
+    } finally {
+      delete Element.prototype.animate;
+    }
+  });
+
   it('leads back to the verse with the system\'s back key too', async () => {
     await mount({ editKey: '17:36' });
     await type(host.querySelector('#marks-editor textarea'), 'ilk not');
@@ -619,6 +683,29 @@ describe('what is being written', () => {
     // Left as it is now, it is not written a second time.
     await click(editorBack());
     expect(stored()['3:18'].value).toBe('çevirdikten sonra');
+  });
+
+  it('is kept when the screen is turned, where the editor would take a moment to leave', async () => {
+    // A browser with animations: what leaves a screen stays up for the moment that takes.
+    Element.prototype.animate = function animate() {
+      return { playState: 'running', currentTime: 0, playbackRate: 1, effect: { target: this }, reverse() {}, cancel() { this.playState = 'idle'; } };
+    };
+    try {
+      await mount();
+      await edit('3:18');
+      await type(host.querySelector('#marks-editor textarea'), 'dar ekranda yazıldı');
+      await resize(true);
+      // The editor over the list is gone at once: the pane beside the list is the editor now, and
+      // one that lingered would take the pane's hold on its field away with it when it went.
+      expect(host.querySelector('#marks-editor')).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(600); });
+      await type(host.querySelector('#marks-screen textarea'), 'yan bölmede yazıldı');
+      await resize(false);
+      expect(stored()['3:18'].value).toBe('yan bölmede yazıldı');
+      expect(host.querySelector('#marks-editor textarea').value).toBe('yan bölmede yazıldı');
+    } finally {
+      delete Element.prototype.animate;
+    }
   });
 
   it('stays in its pane while the list beside it is searched', async () => {
@@ -867,6 +954,19 @@ describe('opened from the note under a verse', () => {
     expect(number().className).not.toContain('animate-pulse');
     expect(number().className).toContain('text-sky-500');
     expect(line().className).not.toContain('animate-pulse');
+  });
+
+  it('does not forget the bookmark that is gone to next while it is still showing this one', async () => {
+    jest.useFakeTimers('modern');
+    jest.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    await mount({ showKey: '3:18' });
+    // Gone to another verse from the list: the screen is closed, and stays up a moment to leave.
+    await act(async () => { jest.advanceTimersByTime(5900); });
+    await click(rowOf('2:255').querySelector('.mk-key'));
+    expect(sessionStorage.getItem('qurantft-lcb')).toBe('2:255');
+    // The six seconds of the bookmark it was showing run out while it is still there.
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect(sessionStorage.getItem('qurantft-lcb')).toBe('2:255');
   });
 
   it('shows it beside the list on a wide screen', async () => {

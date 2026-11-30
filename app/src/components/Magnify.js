@@ -12,6 +12,7 @@ import {
 } from '../utils/Hyphenation';
 import { isTamil, foldTamilViramas, expandToTamilGraphemes } from '../utils/Tamil';
 import { persistSet, persistRemove } from '../utils/Persist';
+import ScreenMotion, { useCursorOnVisit } from '../utils/ScreenMotion';
 import { useIslandAside } from '../hooks/IslandClearance';
 
 
@@ -613,11 +614,10 @@ const Magnify = ({
         }));
     };
 
-    useEffect(() => {
-        if (inputRef.current && lastSelection.current === "") {
-            inputRef.current.focus();
-        }
-    }, []);
+    // The box takes the cursor at every opening, also the one that only turns the screen round
+    // while it was still leaving: never taken down, it would come back without the cursor and
+    // the keyboard. Not when the reader comes back to a result they had picked.
+    useCursorOnVisit(inputRef, () => lastSelection.current === "");
 
     useEffect(() => {
         if (searchTerm !== "") {
@@ -2378,9 +2378,10 @@ const Magnify = ({
     const isSearchableQuery = searchTerm.trim().length > 1 || isSingleLocalizedDigit(searchTerm.trim(), langDigits);
 
     return (
-        <div className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="jump-screen">
+        <div data-screen-veil className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="jump-screen">
             <div
                 ref={islandRootRef}
+                data-screen-body
                 className={`app-safe-x fixed flex flex-col items-center justify-start faster inset-0 outline-none focus:outline-none overflow-auto `}
             >
                 <div className={`island-aside w-full flex p-1.5 sticky top-0 backdrop-blur-2xl z-20`} style={{ paddingTop: 'calc((var(--app-safe-top) * 0.76) + 0.3rem)', '--island-aside-base': '0.375rem' }}>
@@ -2416,8 +2417,10 @@ const Magnify = ({
                                     ))}
                                 </span>
                             )}
-                            {showDidYouMeanInline && (
+                            {/* The suggestions come out of the box that is being typed in and go back into it. */}
+                            <ScreenMotion open={showDidYouMeanInline} origin={inputRef}>{showDidYouMeanInline && (
                                 <div
+                                    data-screen-body
                                     dir={direction}
                                     className={`absolute rounded-md left-0 right-0 top-full mt-2 z-[145] ring-1 ${colors[theme]["border"]["focus"]}`}
                                 >
@@ -2443,7 +2446,7 @@ const Magnify = ({
                                         </div>
                                     </div>
                                 </div>
-                            )}
+                            )}</ScreenMotion>
                         </div>
                         <button
                             className={`flex items-center justify-center transition-all duration-300 ease-linear ${optionsVisible ? " -rotate-180 " : " rotate-0"} ${optionsVisible ? colors[theme]["accent"]["on-deep"] : colors[theme]["text"]["on-deep-soft"]}`}
@@ -2812,8 +2815,10 @@ const Magnify = ({
                     </div>
                 }
             </div>
-            {optionsVisible && (
+            {/* The options grow out of the gear and go back into it. */}
+            <ScreenMotion open={optionsVisible}>{optionsVisible && (
                 <div
+                    data-screen-body
                     dir={direction}
                     className={`fixed ${colors[theme]["surface"]["base"]} z-[146] shadow-lg rounded px-1 py-1.5 border ${colors[theme]["border"]["strong"]}`}
                     style={{
@@ -2880,7 +2885,7 @@ const Magnify = ({
                         </label>
                     </div>
                 </div>
-            )}
+            )}</ScreenMotion>
         </div>
     );
 }
