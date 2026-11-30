@@ -2378,7 +2378,10 @@ const Magnify = ({
     const isSearchableQuery = searchTerm.trim().length > 1 || isSingleLocalizedDigit(searchTerm.trim(), langDigits);
 
     return (
-        <div data-screen-veil className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="jump-screen">
+        // As tall as the window is at this moment (h-full), as the menu is, and not as tall as it can
+        // ever be (h-screen): in a phone's browser that is taller by the browser's own bar while that
+        // bar shows, and the end of every list would lie under the bar at the bottom of the book.
+        <div data-screen-veil className={`find w-screen h-full fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="jump-screen">
             <div
                 ref={islandRootRef}
                 data-screen-body

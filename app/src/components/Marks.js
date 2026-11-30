@@ -785,7 +785,8 @@ const Marks = ({
     // would be under the bar at the bottom of the book, which the editor has to cover.
     return (
         <>
-            <div data-screen-veil className={`find w-screen h-screen fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="marks-screen" aria-hidden={editingItem && !wide ? true : undefined}>
+            {/* As tall as the window is at this moment, as the search screen is: see there. */}
+            <div data-screen-veil className={`find w-screen h-full fixed z-[120] left-0 top-0 backdrop-blur-2xl`} id="marks-screen" aria-hidden={editingItem && !wide ? true : undefined}>
                 <div
                     data-screen-body
                     className={`app-safe-x fixed inset-0 flex flex-col outline-none focus:outline-none`}

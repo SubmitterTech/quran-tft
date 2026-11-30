@@ -926,6 +926,19 @@ describe('where the screens are put up', () => {
         expect(marks).toMatch(/<div id="marks-editor" data-screen-body="cover"/);
     });
 
+    it('makes the two screens as tall as the window is, not as tall as it can ever be', () => {
+        // In a phone's browser the two differ by the browser's own bar while it shows, and the end of
+        // a list would lie under the bar at the bottom of the book. The menu has always been h-full.
+        const outer = (file, id) => read(file).match(new RegExp('<div data-screen-veil className=\\{`([^`]*)`\\} id="' + id + '"'))[1].trim().split(/\s+/);
+        [outer('components/Magnify.js', 'jump-screen'), outer('components/Marks.js', 'marks-screen')].forEach((classes) => {
+            expect(classes).toContain('h-full');
+            expect(classes).not.toContain('h-screen');
+            expect(classes).toContain('fixed');
+            expect(classes).toContain('top-0');
+        });
+        expect(read('components/Jump.js')).toMatch(/<div className=\{`w-screen h-full fixed left-0 top-0 inset-0 z-50[^`]*`\} id="jump-screen">/);
+    });
+
     it('gives the menu\'s card its two views, each with a way of its own, and eases the card\'s height', () => {
         const jump = read('components/Jump.js');
         expect(jump).toContain('<div ref={viewsRef} className={`jump-views w-full`}>');
